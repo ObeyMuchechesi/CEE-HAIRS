@@ -127,11 +127,19 @@ router.get('/', protect, admin, async (req, res, next) => {
 router.put('/:id/status', protect, admin, async (req, res, next) => {
   try {
     if (!safeId(req.params.id) || !statuses.includes(req.body.status)) return res.status(400).json({ message: 'Choose a valid order status.' });
+    const current = await Order.findById(req.params.id).lean();
+    if (!current) return res.status(404).json({ message: 'Order not found.' });
+    if (current.status === 'Cancelled' && req.body.status !== 'Cancelled') {
+      return res.status(400).json({ message: 'A cancelled order cannot be moved back to active status.' });
+    }
     const updates = { status: req.body.status };
     if (req.body.status === 'Delivered') updates.$set = { isDelivered: true, deliveredAt: new Date() };
     else updates.$unset = { isDelivered: '', deliveredAt: '' };
+    if (req.body.status === 'Cancelled' && current.status !== 'Cancelled' && !current.stockRestored) {
+      updates.$set = { ...(updates.$set || {}), stockRestored: true };
+      await Product.bulkWrite(current.orderItems.map(item => ({ updateOne: { filter: { _id: item.product }, update: { $inc: { stock: item.qty } } } })));
+    }
     const order = await Order.findByIdAndUpdate(req.params.id, updates, { new: true });
-    if (!order) return res.status(404).json({ message: 'Order not found.' });
     res.json(order);
   } catch (err) { next(err); }
 });

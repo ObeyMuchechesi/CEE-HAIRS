@@ -26,6 +26,7 @@ export function AuthProvider({ children }) {
     return () => { active = false; window.removeEventListener('storage', onStorage); };
   }, [logout]);
   const login = async (email, password) => save((await api.post('/users/login', { email, password })).data);
+  const adminLogin = async (email, password) => save((await api.post('/users/admin-login', { email, password })).data);
   const register = async (name, email, password) => save((await api.post('/users/register', { name, email, password })).data);
   const signOut = async () => {
     const previous = localStorage.getItem('cee_user');
@@ -38,6 +39,6 @@ export function AuthProvider({ children }) {
     const { data } = await api.put('/users/profile', payload);
     return save({ ...data, token: user.token });
   };
-  return <AuthContext.Provider value={{ user, loading, login, register, logout, signOut, updateProfile }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, adminLogin, register, logout, signOut, updateProfile }}>{children}</AuthContext.Provider>;
 }
 export const errorText = apiMessage;

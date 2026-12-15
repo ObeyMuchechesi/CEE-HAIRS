@@ -6,7 +6,7 @@ import { catalog } from '../catalog.js';
 import { escapeRegex, money, safeId, cleanText } from '../pricing.js';
 
 const router = Router();
-const fields = ['name', 'slug', 'description', 'category', 'hairType', 'texture', 'length', 'color', 'density', 'capSize', 'price', 'comparePrice', 'images', 'stock', 'featured', 'bestSeller', 'newArrival'];
+const fields = ['name', 'slug', 'description', 'brand', 'category', 'audience', 'hairType', 'texture', 'length', 'color', 'density', 'capSize', 'price', 'comparePrice', 'images', 'stock', 'tags', 'fromPrice', 'includesExtraDiscount', 'featured', 'bestSeller', 'newArrival'];
 const pick = body => Object.fromEntries(fields.filter(key => body[key] !== undefined).map(key => [key, body[key]]));
 const allowEdit = (req, res, next) => {
   if (!req.user.isAdmin) return res.status(403).json({ message: 'Admin access only.' });
@@ -21,6 +21,12 @@ function validateProduct(body, res, requireAll = false) {
   }
   if (body.category !== undefined && !catalog.categories.includes(body.category) || body.texture !== undefined && !catalog.textures.includes(body.texture)) {
     return res.status(400).json({ message: 'Unsupported category or texture.' });
+  }
+  if (body.audience !== undefined && !['Women', 'Men', 'Unisex'].includes(body.audience)) {
+    return res.status(400).json({ message: 'Unsupported audience.' });
+  }
+  if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 20 || body.tags.some(t => typeof t !== 'string' || t.trim().length > 60))) {
+    return res.status(400).json({ message: 'Invalid tags.' });
   }
   for (const [key, min, max] of [['price', 0, 100000], ['comparePrice', 0, 100000], ['length', 8, 36], ['stock', 0, 10000]]) {
     if (body[key] !== undefined && (typeof body[key] !== 'number' || !Number.isFinite(body[key]) || body[key] < min || body[key] > max)) {

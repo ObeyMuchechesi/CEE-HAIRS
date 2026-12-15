@@ -18,7 +18,7 @@ const origins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').m
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback, linklocal, uniquelocal');
+  app.set('trust proxy', 1);
   app.use(helmet({ contentSecurityPolicy: false, crossOriginOpenerPolicy: false }));
   app.use(cors({ origin: origins, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'] }));
   app.post('/api/payments/webhook', express.raw({ type: 'application/json', limit: '100kb' }), paymentWebhook);

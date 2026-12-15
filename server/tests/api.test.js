@@ -186,6 +186,34 @@ test('admin-only routes are closed to regular shoppers', async () => {
   assert.equal(create.status, 403);
 });
 
+test('cancelling an order restores stock exactly once', async () => {
+  const product = await Product.findOne({ slug: 'silk-straight-bob' });
+  const mine = await request('/api/orders/mine');
+  const order = mine.body.find(item => item.orderItems.some(line => String(line.product) === String(product._id)));
+  assert.ok(order);
+  const stockBefore = (await Product.findById(product._id)).stock;
+
+  const adminUser = await User.create({ name: 'Cancellation Admin', email: 'cancel-admin@example.com', password: 'admin-good-password', isAdmin: true });
+  const shopperToken = token;
+  const adminSession = await request('/api/users/admin-login', { method: 'POST', body: { email: 'cancel-admin@example.com', password: 'admin-good-password' } });
+  token = adminSession.body.token;
+
+  const cancelled = await request(`/api/orders/${order._id}/status`, { method: 'PUT', body: { status: 'Cancelled' } });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.stockRestored, true);
+  assert.equal((await Product.findById(product._id)).stock, stockBefore + 2);
+
+  const cancelledAgain = await request(`/api/orders/${order._id}/status`, { method: 'PUT', body: { status: 'Cancelled' } });
+  assert.equal(cancelledAgain.status, 200);
+  assert.equal((await Product.findById(product._id)).stock, stockBefore + 2);
+
+  const reactivated = await request(`/api/orders/${order._id}/status`, { method: 'PUT', body: { status: 'Processing' } });
+  assert.equal(reactivated.status, 400);
+
+  token = shopperToken;
+  await User.deleteOne({ _id: adminUser._id });
+});
+
 test('signing out invalidates the session token', async () => {
   const out = await request('/api/users/logout', { method: 'POST' });
   assert.equal(out.status, 200);
@@ -219,6 +247,17 @@ test('reviews are validated and cannot be duplicated by the same shopper', async
   assert.equal(first.body.rating, 5);
   const duplicate = await request(`/api/products/${product._id}/reviews`, { method: 'POST', body: { rating: 4, comment: 'Trying to review twice.' } });
   assert.equal(duplicate.status, 409);
+});
+
+test('admin-login rejects shoppers and authenticates admin users', async () => {
+  const denied = await request('/api/users/admin-login', { method: 'POST', body: { email: 'test@example.com', password: 'a-good-password' } });
+  assert.equal(denied.status, 403);
+  const adminUser = await User.create({ name: 'Store Admin', email: 'admin-test@example.com', password: 'admin-good-password', isAdmin: true });
+  const ok = await request('/api/users/admin-login', { method: 'POST', body: { email: 'admin-test@example.com', password: 'admin-good-password' } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.isAdmin, true);
+  assert.ok(ok.body.token);
+  await User.deleteOne({ _id: adminUser._id });
 });
 
 test('unknown API routes return a helpful 404', async () => {

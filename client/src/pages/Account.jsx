@@ -14,7 +14,7 @@ export default function Account() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
-  if (user) return <section className="wrap py-16 max-w-lg text-center"><div className="paper p-10"><span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-plum-100 font-display italic text-5xl text-plum-600">c</span><h1 className="font-display text-4xl mt-6">Hello, {user.name.split(' ')[0]}.</h1><p className="mt-3 text-sm text-plum-600">Your account is ready. Track orders, keep your details, and check out faster next time.</p><div className="mt-7 flex flex-col gap-3"><Link to="/orders" className="btn-dark w-full">View my orders</Link><Link to="/shop" className="btn-light w-full">Continue shopping</Link></div></div></section>;
+  if (user) return <section className="wrap py-16 max-w-lg text-center"><div className="paper p-10"><span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-plum-100 font-display italic text-5xl text-plum-600">c</span><h1 className="font-display text-4xl mt-6">Hello, {user.name.split(' ')[0]}.</h1><p className="mt-3 text-sm text-plum-600">Your account is ready. Track orders, keep your details, and check out faster next time.</p><div className="mt-7 flex flex-col gap-3">{user.isAdmin && <Link to="/admin" className="btn-dark w-full">Open Admin Backend</Link>}<Link to="/orders" className={user.isAdmin ? 'btn-light w-full' : 'btn-dark w-full'}>View my orders</Link><Link to="/shop" className="btn-light w-full">Continue shopping</Link></div></div></section>;
   const validate = () => {
     const next = {};
     if (mode === 'register' && form.name.trim().length < 2) next.name = 'Tell us your name.';

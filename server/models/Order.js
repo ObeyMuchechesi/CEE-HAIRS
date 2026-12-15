@@ -24,6 +24,7 @@ const orderSchema = new mongoose.Schema({
   totalPrice: { type: Number, required: true },
   isPaid: { type: Boolean, default: false },
   paidAt: Date,
+  stockRestored: { type: Boolean, default: false },
   isDelivered: { type: Boolean, default: false },
   deliveredAt: Date,
   status: { type: String, enum: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'], default: 'Pending' },

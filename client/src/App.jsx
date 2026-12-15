@@ -10,6 +10,7 @@ import ProductDetail from './pages/ProductDetail';
 import Checkout from './pages/Checkout';
 import Account from './pages/Account';
 import Orders from './pages/Orders';
+import Admin from './pages/Admin';
 import NotFound from './pages/NotFound';
 import { useAuth } from './context/AuthContext';
 
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
         <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
         <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/login" element={<Account />} />
         <Route path="/register" element={<Account />} />
         <Route path="/cart" element={<Shop />} />

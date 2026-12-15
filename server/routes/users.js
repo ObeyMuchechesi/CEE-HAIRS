@@ -37,6 +37,19 @@ router.post('/login', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+router.post('/admin-login', async (req, res, next) => {
+  try {
+    const user = await User.findOne({ email: cleanEmail(req.body.email) }).select('+password +tokenVersion');
+    if (!user || typeof req.body.password !== 'string' || !(await user.matchPassword(req.body.password))) {
+      return res.status(401).json({ message: 'Email or password is incorrect.' });
+    }
+    if (!user.isAdmin) {
+      return res.status(403).json({ message: 'Admin access only. This account is not an administrator.' });
+    }
+    res.json(session(user, signToken(user)));
+  } catch (err) { next(err); }
+});
+
 router.get('/profile', protect, (req, res) => res.json(req.user));
 
 router.put('/profile', protect, async (req, res, next) => {

@@ -97,8 +97,9 @@ router.post('/checkout', protect, async (req, res, next) => {
   } catch (err) {
     if (order && !url) {
       await Order.deleteOne({ _id: order._id, isPaid: false });
-      const restore = order.orderItems.map(item => ({ updateOne: { filter: { _id: item.product }, update: { $inc: { stock: item.qty } } } }));
-      if (order.__reserved?.length) restore.push(...order.__reserved.map(item => ({ updateOne: { filter: { _id: item.id }, update: { $inc: { stock: item.qty } } } })));
+      const restore = order.__reserved?.length
+        ? order.__reserved.map(item => ({ updateOne: { filter: { _id: item.id }, update: { $inc: { stock: item.qty } } } }))
+        : order.orderItems.map(item => ({ updateOne: { filter: { _id: item.product }, update: { $inc: { stock: item.qty } } } }));
       await Product.bulkWrite(restore);
     }
     next(err);
@@ -127,7 +128,11 @@ export async function paymentWebhook(req, res) {
       }
     }
     if (['checkout.session.expired', 'checkout.session.async_payment_failed'].includes(event.type)) {
-      const order = await Order.findOneAndUpdate({ stripeSessionId: event.data.object.id, paymentMethod: 'Stripe', isPaid: false, status: 'Pending' }, { status: 'Cancelled' }, { new: true });
+      const order = await Order.findOneAndUpdate(
+        { stripeSessionId: event.data.object.id, paymentMethod: 'Stripe', isPaid: false, status: 'Pending', stockRestored: false },
+        { $set: { status: 'Cancelled', stockRestored: true } },
+        { new: true },
+      );
       if (order) await Product.bulkWrite(order.orderItems.map(item => ({ updateOne: { filter: { _id: item.product }, update: { $inc: { stock: item.qty } } } })));
     }
     res.json({ received: true });
