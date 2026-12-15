@@ -71,6 +71,30 @@ router.put('/profile', protect, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+router.put('/password', protect, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+      return res.status(400).json({ message: 'Enter your current password and your new password.' });
+    }
+    if (newPassword.length < 8 || Buffer.byteLength(newPassword, 'utf8') > 72) {
+      return res.status(400).json({ message: 'Use a new password with 8 to 72 characters.' });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ message: 'Choose a new password that is different from your current password.' });
+    }
+    const user = await User.findById(req.user._id).select('+password +tokenVersion');
+    if (!user) return res.status(404).json({ message: 'Account not found.' });
+    if (!(await user.matchPassword(currentPassword))) {
+      return res.status(401).json({ message: 'Your current password is incorrect.' });
+    }
+    user.password = newPassword;
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+    res.json(session(user, signToken(user)));
+  } catch (err) { next(err); }
+});
+
 router.post('/logout', async (req, res, next) => {
   try {
     const [, token] = (req.headers.authorization || '').split(' ');

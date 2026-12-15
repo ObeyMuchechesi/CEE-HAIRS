@@ -39,6 +39,10 @@ export function AuthProvider({ children }) {
     const { data } = await api.put('/users/profile', payload);
     return save({ ...data, token: user.token });
   };
-  return <AuthContext.Provider value={{ user, loading, login, adminLogin, register, logout, signOut, updateProfile }}>{children}</AuthContext.Provider>;
+  const changePassword = async (currentPassword, newPassword) => {
+    const { data } = await api.put('/users/password', { currentPassword, newPassword });
+    return save(data);
+  };
+  return <AuthContext.Provider value={{ user, loading, login, adminLogin, register, logout, signOut, updateProfile, changePassword }}>{children}</AuthContext.Provider>;
 }
 export const errorText = apiMessage;

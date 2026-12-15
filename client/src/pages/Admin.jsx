@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Lock, Plus, Pencil, Trash2, LogOut, Package, ShoppingBag, DollarSign, AlertTriangle, X, RefreshCw } from 'lucide-react';
+import { ShieldCheck, Lock, KeyRound, Plus, Pencil, Trash2, LogOut, Package, ShoppingBag, DollarSign, AlertTriangle, X, RefreshCw } from 'lucide-react';
 import api, { apiMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { ProductImage } from '../components/ShopOverlays';
@@ -23,10 +23,14 @@ const EMPTY_FORM = {
 const toSlug = (text) => text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export default function Admin() {
-  const { user, adminLogin, signOut } = useAuth();
+  const { user, adminLogin, signOut, changePassword } = useAuth();
   const [creds, setCreds] = useState({ email: '', password: '' });
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwError, setPwError] = useState('');
 
   const [tab, setTab] = useState('products');
   const [products, setProducts] = useState([]);
@@ -83,6 +87,32 @@ export default function Admin() {
       setAuthError(apiMessage(err, fallback));
     } finally {
       setAuthBusy(false);
+    }
+  };
+
+  const openPassword = () => {
+    setPwForm({ current: '', next: '', confirm: '' });
+    setPwError('');
+    setPwOpen(true);
+  };
+
+  const submitPassword = async (e) => {
+    e.preventDefault();
+    setPwError('');
+    if (!pwForm.current) return setPwError('Enter your current password.');
+    if (pwForm.next.length < 8) return setPwError('Use a new password with at least 8 characters.');
+    if (new TextEncoder().encode(pwForm.next).length > 72) return setPwError('Use a new password with at most 72 characters.');
+    if (pwForm.next !== pwForm.confirm) return setPwError('The new passwords do not match.');
+    if (pwForm.next === pwForm.current) return setPwError('Choose a new password that is different from your current password.');
+    setPwBusy(true);
+    try {
+      await changePassword(pwForm.current, pwForm.next);
+      setPwOpen(false);
+      toast.success('Password updated. Other sessions were signed out.');
+    } catch (err) {
+      setPwError(apiMessage(err, 'Could not change your password. Please try again.'));
+    } finally {
+      setPwBusy(false);
     }
   };
 
@@ -238,6 +268,7 @@ export default function Admin() {
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button onClick={loadAll} disabled={loadingData} className="btn-light min-h-[40px] px-4 py-2"><RefreshCw size={14} className={loadingData ? 'animate-spin' : ''} /> Refresh</button>
+          <button onClick={openPassword} className="btn-light min-h-[40px] px-4 py-2"><KeyRound size={14} /> Change password</button>
           <button onClick={openCreate} className="btn-dark min-h-[40px] px-5 py-2"><Plus size={15} /> Add wig</button>
           <button onClick={() => signOut().catch(e => toast.error(e.message))} className="btn-light min-h-[40px] px-4 py-2"><LogOut size={14} /> Sign out</button>
         </div>
@@ -355,6 +386,38 @@ export default function Admin() {
               )}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {pwOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-plum-900/45 p-4">
+          <div role="dialog" aria-modal="true" aria-label="Change password" className="w-full max-w-md rounded-[22px] bg-[#faf8f4] p-6 sm:p-8 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 border-b border-plum-900/10">
+              <h2 className="font-display text-3xl">Change password</h2>
+              <button onClick={() => setPwOpen(false)} aria-label="Close password form" className="p-2 hover:bg-plum-100 rounded-full"><X size={20} /></button>
+            </div>
+            <p className="mt-4 text-xs text-plum-600">Signed in as <span className="font-medium text-plum-900">{user.email}</span>. Changing your password signs out every other session.</p>
+            <form onSubmit={submitPassword} className="mt-5 space-y-4 text-sm">
+              <div>
+                <label htmlFor="pw-current" className="block text-[11px] uppercase tracking-wider text-plum-600 mb-1">Current password</label>
+                <input id="pw-current" type="password" required autoComplete="current-password" value={pwForm.current} onChange={e => setPwForm({ ...pwForm, current: e.target.value })} className="field" />
+              </div>
+              <div>
+                <label htmlFor="pw-next" className="block text-[11px] uppercase tracking-wider text-plum-600 mb-1">New password</label>
+                <input id="pw-next" type="password" required autoComplete="new-password" minLength={8} value={pwForm.next} onChange={e => setPwForm({ ...pwForm, next: e.target.value })} className="field" />
+                <p className="mt-1.5 text-[11px] text-plum-600">Use at least 8 characters.</p>
+              </div>
+              <div>
+                <label htmlFor="pw-confirm" className="block text-[11px] uppercase tracking-wider text-plum-600 mb-1">Confirm new password</label>
+                <input id="pw-confirm" type="password" required autoComplete="new-password" value={pwForm.confirm} onChange={e => setPwForm({ ...pwForm, confirm: e.target.value })} className="field" />
+              </div>
+              {pwError && <div role="alert" className="rounded-xl bg-[#f6e3dc] text-xs text-[#8c4a3c] px-4 py-3">{pwError}</div>}
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setPwOpen(false)} className="btn-light">Cancel</button>
+                <button disabled={pwBusy} className="btn-dark">{pwBusy ? 'Saving…' : 'Update password'}</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

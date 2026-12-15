@@ -29,6 +29,7 @@ export function createApp() {
   app.use('/api/users/register', authLimiter);
   app.use('/api/users/login', authLimiter);
   app.use('/api/users/admin-login', authLimiter);
+  app.use('/api/users/password', authLimiter);
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace-')) {
     app.use('/api', (_, res) => res.status(503).json({ message: 'The store is being configured. Please try again soon.' }));
     return app;

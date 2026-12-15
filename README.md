@@ -108,6 +108,7 @@ Base URL `/api`. All protected routes need `Authorization: Bearer <token>`.
 | `POST` | `/users/admin-login` | Admin portal sign-in (rate limited) |
 | `GET` | `/users/profile` | Current user |
 | `PUT` | `/users/profile` | Update name / email / address |
+| `PUT` | `/users/password` | Change password (needs current password; signs out other sessions) |
 | `POST` | `/users/logout` | Increments `tokenVersion`, invalidating issued tokens |
 
 ### Orders

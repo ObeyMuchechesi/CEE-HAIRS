@@ -260,6 +260,29 @@ test('admin-login rejects shoppers and authenticates admin users', async () => {
   await User.deleteOne({ _id: adminUser._id });
 });
 
+test('signed-in users can change their password and old sessions are signed out', async () => {
+  const created = await request('/api/users/register', { method: 'POST', body: { name: 'Password User', email: 'password-test@example.com', password: 'old-good-password' } });
+  assert.equal(created.status, 201);
+  const oldToken = created.body.token;
+  const auth = { Authorization: `Bearer ${oldToken}` };
+  const wrong = await request('/api/users/password', { method: 'PUT', body: { currentPassword: 'not-the-password', newPassword: 'new-good-password' }, headers: auth });
+  assert.equal(wrong.status, 401);
+  const short = await request('/api/users/password', { method: 'PUT', body: { currentPassword: 'old-good-password', newPassword: 'short' }, headers: auth });
+  assert.equal(short.status, 400);
+  const changed = await request('/api/users/password', { method: 'PUT', body: { currentPassword: 'old-good-password', newPassword: 'new-good-password' }, headers: auth });
+  assert.equal(changed.status, 200);
+  assert.ok(changed.body.token && changed.body.token !== oldToken);
+  const oldSession = await request('/api/users/profile', { headers: auth });
+  assert.equal(oldSession.status, 401);
+  const newSession = await request('/api/users/profile', { headers: { Authorization: `Bearer ${changed.body.token}` } });
+  assert.equal(newSession.status, 200);
+  const oldLogin = await request('/api/users/login', { method: 'POST', body: { email: 'password-test@example.com', password: 'old-good-password' } });
+  assert.equal(oldLogin.status, 401);
+  const newLogin = await request('/api/users/login', { method: 'POST', body: { email: 'password-test@example.com', password: 'new-good-password' } });
+  assert.equal(newLogin.status, 200);
+  await User.deleteOne({ email: 'password-test@example.com' });
+});
+
 test('unknown API routes return a helpful 404', async () => {
   const { status, body } = await request('/api/does-not-exist');
   assert.equal(status, 404);
