@@ -5,7 +5,8 @@ import { useProducts } from '../hooks';
 import ProductCard from '../components/ProductCard';
 import { useCart } from '../context/CartContext';
 
-const CATEGORIES = ['Lace Front', 'Full Lace', '360 Lace', 'Headband', 'U-Part', 'Closure Wigs', 'Bob Wigs', 'Curly Wigs'];
+const CATEGORIES = ['Lace Front', 'Full Lace', '360 Lace', 'Headband', 'U-Part', 'Closure Wigs', 'Bob Wigs', 'Curly Wigs', 'Men Wigs'];
+const AUDIENCES = ['Women', 'Men', 'Unisex'];
 const TEXTURES = ['Straight', 'Body Wave', 'Deep Wave', 'Curly', 'Kinky Curly', 'Yaki'];
 const SORTS = [{ value: 'newest', label: 'Newest first' }, { value: 'price-asc', label: 'Price, low to high' }, { value: 'price-desc', label: 'Price, high to low' }, { value: 'rating', label: 'Top rated' }];
 
@@ -30,10 +31,12 @@ export default function Shop() {
     setParams(next, { replace: true });
   };
   const toggle = (key, value) => update(key, params.get(key) === value ? '' : value);
-  const activeFilters = ['category', 'texture', 'search', 'bestSeller', 'featured', 'newArrival'].filter(key => params.get(key));
+  const activeFilters = ['category', 'audience', 'texture', 'search', 'bestSeller', 'featured', 'newArrival'].filter(key => params.get(key));
   const goPage = next => { const copy = new URLSearchParams(params); copy.set('page', String(next)); setParams(copy); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const filterPanel = <>
     <div><h3 className="eyebrow mb-3">Category</h3><div className="flex flex-col gap-1.5">{CATEGORIES.map(category => <button key={category} onClick={() => toggle('category', category)} className={`text-left text-[13px] py-1.5 flex items-center justify-between gap-3 rounded-lg px-2 -mx-2 transition-colors ${params.get('category') === category ? 'text-plum-900 font-medium bg-plum-100' : 'text-plum-800/75 hover:text-plum-900'}`}><span>{category}</span>{params.get('category') === category && <Check size={13} />}</button>)}</div></div>
+    <div className="h-px bg-plum-900/10" />
+    <div><h3 className="eyebrow mb-3">Audience</h3><div className="flex flex-col gap-1.5">{AUDIENCES.map(audience => <button key={audience} onClick={() => toggle('audience', audience)} className={`text-left text-[13px] py-1.5 flex items-center justify-between gap-3 rounded-lg px-2 -mx-2 transition-colors ${params.get('audience') === audience ? 'text-plum-900 font-medium bg-plum-100' : 'text-plum-800/75 hover:text-plum-900'}`}><span>{audience}</span>{params.get('audience') === audience && <Check size={13} />}</button>)}</div></div>
     <div className="h-px bg-plum-900/10" />
     <div><h3 className="eyebrow mb-3">Texture</h3><div className="flex flex-wrap gap-2">{TEXTURES.map(texture => <button key={texture} onClick={() => toggle('texture', texture)} className={`rounded-full border px-3 py-1.5 text-[11px] transition-colors ${params.get('texture') === texture ? 'bg-plum-700 border-plum-700 text-[#fdf8f0]' : 'border-plum-900/15 text-plum-800/80 hover:border-plum-900/40'}`}>{texture}</button>)}</div></div>
     <div className="h-px bg-plum-900/10" />

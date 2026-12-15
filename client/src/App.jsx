@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Routes, Route, useLocation, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import TrustBar from './components/TrustBar';
 import { BagDrawer, InstallPrompt, ServiceStatus } from './components/ShopOverlays';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
@@ -25,7 +26,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return <div className="flex flex-col min-h-screen overflow-clip">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:px-4 focus:py-3 focus:bg-white focus:rounded-lg">Skip to content</a>
-    <ServiceStatus /><Navbar />
+    <ServiceStatus /><TrustBar /><Navbar />
     <main id="main" className="flex-1" tabIndex="-1">
       <Routes>
         <Route path="/" element={<Home />} />

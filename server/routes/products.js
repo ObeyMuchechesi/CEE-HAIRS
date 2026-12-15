@@ -38,12 +38,19 @@ function validateProduct(body, res, requireAll = false) {
 
 router.get('/', async (req, res, next) => {
   try {
-    const { category, search, sort, featured, bestSeller, newArrival } = req.query;
+    const { category, audience, tag, search, sort, featured, bestSeller, newArrival } = req.query;
     const page = Math.min(500, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
     const limit = Math.min(24, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
     const filter = {};
     if (category && catalog.categories.includes(category)) filter.category = category;
-    if (category && !filter.category) return res.json({ products: [], count: 0, pages: 0, priceRange: { min: 0, max: 0 } });
+    else if (category) {
+      // Accept friendly partial labels such as "Bob", "Curly" or "Lace" from nav links.
+      const matches = catalog.categories.filter(name => name.toLowerCase().includes(cleanText(category, 40).toLowerCase()));
+      if (!matches.length) return res.json({ products: [], count: 0, pages: 0, priceRange: { min: 0, max: 0 } });
+      filter.category = { $in: matches };
+    }
+    if (audience && ['Women', 'Men', 'Unisex'].includes(audience)) filter.audience = audience;
+    if (tag) filter.tags = cleanText(tag, 60);
     for (const flag of ['featured', 'bestSeller', 'newArrival']) if (req.query[flag] === 'true') filter[flag] = true;
     if (search) {
       const expression = new RegExp(escapeRegex(cleanText(search, 60)), 'i');

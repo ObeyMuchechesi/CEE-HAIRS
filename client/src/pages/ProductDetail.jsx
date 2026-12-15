@@ -60,6 +60,15 @@ export default function ProductDetail() {
         <h1 className="mt-3 font-display text-[42px] sm:text-[54px] leading-[1.03] tracking-[-.03em]">{product.name}</h1>
         <div className="mt-4 flex items-center gap-3 text-[13px]"><span className="flex items-center gap-1 text-gold-500">{[1, 2, 3, 4, 5].map(n => <Star key={n} size={13} className={n <= Math.round(product.rating || 0) ? 'fill-gold-400 text-gold-400' : 'text-plum-200'} />)}</span><span className="text-plum-800">{product.numReviews ? `${product.rating.toFixed(1)} · ${product.numReviews} review${product.numReviews > 1 ? 's' : ''}` : 'No reviews yet'}</span></div>
         <div className="mt-5 flex items-baseline gap-3"><span className="text-[30px] font-medium">${product.price.toFixed(2)}</span>{product.comparePrice && <><span className="text-[17px] text-plum-600 line-through">${product.comparePrice.toFixed(2)}</span><span className="text-[11px] uppercase tracking-wide text-[#8c4a3c]">Save ${(product.comparePrice - product.price).toFixed(0)}</span></>}</div>
+        {/* Warehouse pricing block */}
+        <div className="mt-3 p-4 bg-plum-50 rounded-2xl border border-plum-100">
+          <p className="text-plum-700 font-semibold text-[14px]">
+            Warehouse Price: ${Number((product.price * 0.85).toFixed(2)).toFixed(2)}
+          </p>
+          {product.includesExtraDiscount && (
+            <p className="text-[12px] text-emerald-700 font-medium mt-0.5">Includes EXTRA 15% OFF</p>
+          )}
+        </div>
         <p className="mt-5 text-[14px] leading-7 text-plum-800/85">{product.description}</p>
         <div className="mt-7 space-y-6">
           <div><div className="flex items-center gap-2 text-[12px] font-medium mb-2.5"><Ruler size={14} className="text-plum-600" /> Length <span className="text-plum-600 font-normal ml-auto">{length}"</span></div><div className="flex flex-wrap gap-2">{LENGTHS.map(value => <button key={value} onClick={() => setLength(value)} className={`min-w-[52px] rounded-full border px-3 py-2 text-[12px] transition-colors ${length === value ? 'bg-plum-700 border-plum-700 text-[#fdf8f0]' : 'border-plum-900/15 hover:border-plum-900/40'}`}>{value}"</button>)}</div></div>
