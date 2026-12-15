@@ -14,7 +14,6 @@ export default function Shop() {
   const [params, setParams] = useSearchParams();
   const { refresh } = useCart();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [priceCap, setPriceCap] = useState('');
   const page = Math.max(1, Number(params.get('page') || 1));
   const query = useMemo(() => {
     const next = new URLSearchParams();
@@ -23,7 +22,7 @@ export default function Shop() {
     return next.toString();
   }, [params, page]);
   const { products, count, pages, loading, error, priceRange, retry } = useProducts(query);
-  useEffect(() => { if (products.length) refresh(products); }, [products]);
+  useEffect(() => { if (products.length) refresh(products); }, [products, refresh]);
   const update = (key, value) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
@@ -31,7 +30,7 @@ export default function Shop() {
     setParams(next, { replace: true });
   };
   const toggle = (key, value) => update(key, params.get(key) === value ? '' : value);
-  const activeFilters = ['category', 'audience', 'tag', 'texture', 'bestSeller', 'featured', 'newArrival'].filter(key => params.get(key));
+  const activeFilters = ['category', 'audience', 'tag', 'texture', 'bestSeller', 'featured', 'newArrival', 'min', 'max'].filter(key => params.get(key));
   const goPage = next => { const copy = new URLSearchParams(params); copy.set('page', String(next)); setParams(copy); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const filterPanel = <>
     <div><h3 className="eyebrow mb-3">Category</h3><div className="flex flex-col gap-1.5">{CATEGORIES.map(category => <button key={category} onClick={() => toggle('category', category)} className={`text-left text-[13px] py-1.5 flex items-center justify-between gap-3 rounded-lg px-2 -mx-2 transition-colors ${params.get('category') === category ? 'text-plum-900 font-medium bg-plum-100' : 'text-plum-800/75 hover:text-plum-900'}`}><span>{category}</span>{params.get('category') === category && <Check size={13} />}</button>)}</div></div>
@@ -40,7 +39,7 @@ export default function Shop() {
     <div className="h-px bg-plum-900/10" />
     <div><h3 className="eyebrow mb-3">Texture</h3><div className="flex flex-wrap gap-2">{TEXTURES.map(texture => <button key={texture} onClick={() => toggle('texture', texture)} className={`rounded-full border px-3 py-1.5 text-[11px] transition-colors ${params.get('texture') === texture ? 'bg-plum-700 border-plum-700 text-[#fdf8f0]' : 'border-plum-900/15 text-plum-800/80 hover:border-plum-900/40'}`}>{texture}</button>)}</div></div>
     <div className="h-px bg-plum-900/10" />
-    <div><h3 className="eyebrow mb-3">Price</h3><div className="flex items-center gap-2"><input type="number" min="0" placeholder="Min" value={priceCap} onChange={e => setPriceCap(e.target.value)} onBlur={() => update('max', priceCap)} className="field text-[13px] px-3 py-2 min-h-[40px]" /><span className="text-plum-600 text-xs">to</span><span className="text-[13px] text-plum-600">{priceRange.max ? `$${Math.round(priceRange.max)}` : '—'}</span></div></div>
+    <div><h3 className="eyebrow mb-3">Price{priceRange.max ? <span className="ml-2 font-normal normal-case tracking-normal text-plum-600">${Math.round(priceRange.min)}–${Math.round(priceRange.max)}</span> : null}</h3><div className="flex items-center gap-2"><input key={`min-${params.get('min') || ''}`} type="number" min="0" placeholder="Min" defaultValue={params.get('min') || ''} onBlur={e => update('min', e.target.value)} onKeyDown={e => { if (e.key === 'Enter') update('min', e.currentTarget.value); }} aria-label="Minimum price" className="field text-[13px] px-3 py-2 min-h-[40px]" /><span className="text-plum-600 text-xs">to</span><input key={`max-${params.get('max') || ''}`} type="number" min="0" placeholder="Max" defaultValue={params.get('max') || ''} onBlur={e => update('max', e.target.value)} onKeyDown={e => { if (e.key === 'Enter') update('max', e.currentTarget.value); }} aria-label="Maximum price" className="field text-[13px] px-3 py-2 min-h-[40px]" /></div></div>
     <div className="h-px bg-plum-900/10" />
     <div><h3 className="eyebrow mb-3">Collections</h3><div className="flex flex-col gap-2">{[['bestSeller', 'Best sellers'], ['featured', 'Featured'], ['newArrival', 'New arrivals']].map(([key, label]) => <label key={key} className="flex items-center gap-2.5 text-[13px] text-plum-800/80 cursor-pointer"><input type="checkbox" checked={params.get(key) === 'true'} onChange={() => toggle(key, 'true')} className="w-4 h-4 accent-[#503344]" />{label}</label>)}</div></div>
     {(activeFilters.length > 0 || params.get('search')) && <button onClick={() => setParams(new URLSearchParams(), { replace: true })} className="text-[12px] underline underline-offset-4 text-plum-700">Clear all filters</button>}
@@ -53,7 +52,7 @@ export default function Shop() {
     </header>
     <div className="mt-9 flex flex-wrap items-center gap-3 border-y border-plum-900/10 py-4">
       <button onClick={() => setFiltersOpen(true)} className="btn-light min-h-[42px] py-2 px-4 lg:hidden"><SlidersHorizontal size={14} /> Filters</button>
-      <div className="flex flex-1 flex-wrap items-center gap-2 text-[12px] text-plum-600">{activeFilters.map(key => <button key={key} onClick={() => update(key, '')} className="inline-flex items-center gap-1.5 rounded-full bg-plum-100 px-3 py-1.5 text-plum-800 hover:bg-plum-200">{params.get(key)}<X size={12} /></button>)}{params.get('search') && <button onClick={() => update('search', '')} className="inline-flex items-center gap-1.5 rounded-full bg-plum-100 px-3 py-1.5 text-plum-800">“{params.get('search')}”<X size={12} /></button>}</div>
+      <div className="flex flex-1 flex-wrap items-center gap-2 text-[12px] text-plum-600">{activeFilters.map(key => <button key={key} onClick={() => update(key, '')} className="inline-flex items-center gap-1.5 rounded-full bg-plum-100 px-3 py-1.5 text-plum-800 hover:bg-plum-200">{key === 'min' ? `From $${params.get(key)}` : key === 'max' ? `Up to $${params.get(key)}` : params.get(key)}<X size={12} /></button>)}{params.get('search') && <button onClick={() => update('search', '')} className="inline-flex items-center gap-1.5 rounded-full bg-plum-100 px-3 py-1.5 text-plum-800">“{params.get('search')}”<X size={12} /></button>}</div>
       <p className="text-[12px] text-plum-600 ml-auto">{loading ? 'Loading…' : `${count} ${count === 1 ? 'style' : 'styles'}`}</p>
       <label className="flex items-center gap-2 text-[12px]"><span className="text-plum-600">Sort</span><select value={params.get('sort') || 'newest'} onChange={e => update('sort', e.target.value === 'newest' ? '' : e.target.value)} className="rounded-full border border-plum-900/15 bg-[#fffdfa] px-3 py-2 text-[12px] focus:outline-none focus:border-plum-600">{SORTS.map(sort => <option key={sort.value} value={sort.value}>{sort.label}</option>)}</select></label>
     </div>

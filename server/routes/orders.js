@@ -10,7 +10,7 @@ const statuses = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
 
 // A variant must name a real hair length and a texture of the form "<density>% <Texture>".
 export function isValidVariant(variant) {
-  if (!variant || !Number.isInteger(variant.length) || variant.length < 8 || variant.length > 36) return false;
+  if (!variant || !Number.isInteger(variant.length) || variant.length < 4 || variant.length > 36) return false;
   return /^\d{2,3}%\s+[A-Za-z][A-Za-z ]{2,20}$/.test(String(variant.texture || '').trim());
 }
 
@@ -21,6 +21,9 @@ async function reserveWithoutTransaction(res, req, grouped, shippingAddress) {
     const orderItems = [];
     let itemsPrice = 0;
     for (const { product: id, variant, qty } of grouped.values()) {
+      if (!isValidVariant(variant)) {
+        const error = new Error('Select a valid hair length, density, and texture.'); error.status = 400; throw error;
+      }
       const product = await Product.findOneAndUpdate(
         { _id: id, $expr: { $gte: ['$stock', qty] } }, { $inc: { stock: -qty } }, { new: true },
       ).lean();
@@ -29,9 +32,7 @@ async function reserveWithoutTransaction(res, req, grouped, shippingAddress) {
         error.status = 409; throw error;
       }
       reserved.push({ id: product._id, qty });
-if (!isValidVariant(variant)) {
-          const error = new Error('Select a valid hair length, density, and texture.'); error.status = 400; throw error;
-        }      orderItems.push({ name: product.name, qty, image: product.images[0], price: product.price, product: product._id, variant });
+      orderItems.push({ name: product.name, qty, image: product.images[0], price: product.price, product: product._id, variant });
       itemsPrice += product.price * qty;
     }
     const order = await Order.create({
@@ -75,6 +76,9 @@ router.post('/', protect, async (req, res, next) => {
           orderItems = [];
           itemsPrice = 0;
           for (const { product: id, variant, qty } of grouped.values()) {
+            if (!isValidVariant(variant)) {
+              const error = new Error('Select a valid hair length, density, and texture.'); error.status = 400; throw error;
+            }
             const product = await Product.findOneAndUpdate(
               { _id: id, price: { $exists: true }, $expr: { $gte: ['$stock', qty] } },
               { $inc: { stock: -qty } }, { new: true, session },
@@ -83,9 +87,6 @@ router.post('/', protect, async (req, res, next) => {
               const error = new Error('One of your styles is no longer available in that quantity. Refresh your bag and try again.');
               error.status = 409;
               throw error;
-            }
-            if (!isValidVariant(variant)) {
-              const error = new Error('Select a valid hair length, density, and texture.'); error.status = 400; throw error;
             }
             orderItems.push({ name: product.name, qty, image: product.images[0], price: product.price, product: product._id, variant });
             itemsPrice += product.price * qty;

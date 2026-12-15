@@ -16,9 +16,9 @@ export default function ProductRail({ title, query, viewAllLink }) {
   if (products.length === 0) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      <div className="flex items-end justify-between mb-6">
-        <h2 className="font-display text-2xl md:text-3xl font-bold text-plum-900">{title}</h2>
+    <section className="wrap py-12 sm:py-16">
+      <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
+        <h2 className="font-display text-[32px] sm:text-[42px] leading-[1.05] tracking-[-.02em]">{title}</h2>
         {viewAllLink && (
           <Link
             to={viewAllLink}

@@ -28,7 +28,7 @@ function validateProduct(body, res, requireAll = false) {
   if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 20 || body.tags.some(t => typeof t !== 'string' || t.trim().length > 60))) {
     return res.status(400).json({ message: 'Invalid tags.' });
   }
-  for (const [key, min, max] of [['price', 0, 100000], ['comparePrice', 0, 100000], ['length', 8, 36], ['stock', 0, 10000]]) {
+  for (const [key, min, max] of [['price', 0, 100000], ['comparePrice', 0, 100000], ['length', 4, 36], ['stock', 0, 10000]]) {
     if (body[key] !== undefined && (typeof body[key] !== 'number' || !Number.isFinite(body[key]) || body[key] < min || body[key] > max)) {
       return res.status(400).json({ message: `Invalid ${key}.` });
     }
@@ -44,9 +44,9 @@ function validateProduct(body, res, requireAll = false) {
 
 router.get('/', async (req, res, next) => {
   try {
-    const { category, audience, tag, search, sort, featured, bestSeller, newArrival } = req.query;
+    const { category, audience, tag, texture, search, sort, featured, bestSeller, newArrival } = req.query;
     const page = Math.min(500, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
-    const limit = Math.min(24, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
+    const limit = Math.min(48, Math.max(1, Number.parseInt(req.query.limit, 10) || 12));
     const filter = {};
     if (category && catalog.categories.includes(category)) filter.category = category;
     else if (category) {
@@ -56,6 +56,7 @@ router.get('/', async (req, res, next) => {
       filter.category = { $in: matches };
     }
     if (audience && ['Women', 'Men', 'Unisex'].includes(audience)) filter.audience = audience;
+    if (texture && catalog.textures.includes(texture)) filter.texture = texture;
     if (tag) filter.tags = cleanText(tag, 60);
     for (const flag of ['featured', 'bestSeller', 'newArrival']) if (req.query[flag] === 'true') filter[flag] = true;
     if (search) {
@@ -107,7 +108,7 @@ router.put('/:id', protect, allowEdit, async (req, res, next) => {
     if (data.slug !== undefined) data.slug = cleanText(data.slug, 160).toLowerCase();
     const current = await Product.findById(req.params.id).lean();
     if (!current) return res.status(404).json({ message: 'Product not found.' });
-    if (data.comparePrice !== undefined && data.price === undefined && data.comparePrice < current.price) {
+    if (data.comparePrice !== undefined && data.comparePrice < (data.price ?? current.price)) {
       return res.status(400).json({ message: 'Compare-at price cannot be below the regular price.' });
     }
     const product = await Product.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });

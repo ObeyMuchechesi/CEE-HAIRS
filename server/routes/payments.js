@@ -5,7 +5,6 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import { protect } from '../middleware/auth.js';
 import { calculateTotals, cleanText, safeId } from '../pricing.js';
-import { protect as requireUser } from '../middleware/auth.js';
 import { isValidVariant } from './orders.js';
 
 const router = Router();
@@ -139,7 +138,7 @@ export async function paymentWebhook(req, res) {
   } catch (err) { res.status(500).json({ message: 'Webhook processing failed' }); }
 }
 
-router.get('/session/:id', requireUser, async (req, res, next) => {
+router.get('/session/:id', protect, async (req, res, next) => {
   try {
     const order = await Order.findOne({ stripeSessionId: req.params.id, user: req.user._id }).lean();
     if (!order) return res.status(404).json({ message: 'Order not found.' });

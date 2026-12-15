@@ -1,6 +1,6 @@
 export default function TrustBar() {
   const items = [
-    { title: 'FREE SHIPPING', sub: 'On Orders $79+' },
+    { title: 'FREE SHIPPING', sub: 'On Orders $150+' },
     { title: '100% AUTHENTIC', sub: 'Genuine Premium Brands.' },
     { title: 'WAREHOUSE PRICES', sub: 'Honest Prices. Real Savings.' },
     { title: 'TRUSTED SINCE 2002', sub: 'Your Trusted Online Wig Store.' },

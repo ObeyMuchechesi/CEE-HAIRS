@@ -62,8 +62,8 @@ router.put('/profile', protect, async (req, res, next) => {
     }
     if (req.body.phone !== undefined) update.phone = cleanText(req.body.phone, 32);
     if (req.body.address !== undefined && typeof req.body.address === 'object' && req.body.address !== null) {
-      for (const key of ['street', 'city', 'state', 'zip', 'country']) {
-        update[`address.${key}`] = cleanText(req.body.address[key], key === 'street' ? 150 : 80);
+      for (const [key, max] of [['street', 150], ['city', 80], ['state', 80], ['zip', 20], ['country', 80]]) {
+        update[`address.${key}`] = cleanText(req.body.address[key], max);
       }
     }
     const user = await User.findByIdAndUpdate(req.user._id, { $set: update }, { new: true, runValidators: true }).lean();

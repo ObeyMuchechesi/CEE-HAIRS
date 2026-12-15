@@ -6,6 +6,7 @@ client/dist/
 coverage/
 *.log
 .DS_Store
+.vercel
 playwright-report/
 test-results/
 .artifacts/

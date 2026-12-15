@@ -47,7 +47,7 @@ export default function Admin() {
     setDataError('');
     try {
       const [prodRes, orderRes] = await Promise.all([
-        api.get('/products?limit=24'),
+        api.get('/products?limit=48'),
         api.get('/orders'),
       ]);
       setProducts(prodRes.data.products || []);
@@ -404,7 +404,7 @@ export default function Admin() {
               </div>
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-plum-600 mb-1">Length (inches)</label>
-                <input type="number" min="8" max="36" required value={form.length} onChange={e => setForm({ ...form, length: e.target.value })} className="field" />
+                <input type="number" min="4" max="36" required value={form.length} onChange={e => setForm({ ...form, length: e.target.value })} className="field" />
               </div>
               <div>
                 <label className="block text-[11px] uppercase tracking-wider text-plum-600 mb-1">Stock</label>

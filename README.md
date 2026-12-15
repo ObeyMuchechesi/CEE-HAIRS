@@ -36,7 +36,10 @@ npm run seed --prefix server -- --setup      # interactive Atlas URI prompt, wri
 # 3. seed the catalogue (idempotent upserts)
 npm run seed
 
-# 4. run API + web together
+# 4. create the admin account for /admin (creates or promotes the email)
+npm run admin -- --email you@example.com --password "a-long-password" --name "Your Name"
+
+# 5. run API + web together
 npm run dev
 ```
 
@@ -73,8 +76,9 @@ confirm it is reachable, then writes `server/.env`. It never writes your secrets
 ## Seeding
 
 ```bash
-npm run seed                          # 6 catalogue products
+npm run seed                          # apply the full catalogue
 FIRST_ADMIN_EMAIL=you@example.com npm run seed   # + promote that user to admin
+npm run admin -- --email you@example.com --password "a-long-password"   # create or update an admin
 ```
 
 The catalogue lives in `server/catalog.js` so it is easy to extend. Seeding uses `bulkWrite`
@@ -101,6 +105,7 @@ Base URL `/api`. All protected routes need `Authorization: Bearer <token>`.
 | --- | --- | --- |
 | `POST` | `/users/register` | Name, email, password (min 8 chars) |
 | `POST` | `/users/login` | Returns a JWT |
+| `POST` | `/users/admin-login` | Admin portal sign-in (rate limited) |
 | `GET` | `/users/profile` | Current user |
 | `PUT` | `/users/profile` | Update name / email / address |
 | `POST` | `/users/logout` | Increments `tokenVersion`, invalidating issued tokens |
@@ -155,7 +160,7 @@ Base URL `/api`. All protected routes need `Authorization: Bearer <token>`.
 npm test
 ```
 
-Runs 18 API tests against an ephemeral in-memory MongoDB (`mongodb-memory-server`): catalogue
+Runs the API tests against an ephemeral in-memory MongoDB (`mongodb-memory-server`): catalogue
 pagination and filters, auth, token invalidation, order pricing and stock integrity, forged-price
 rejection, incomplete-address rejection, ownership isolation between users, admin-only routes,
 review validation, and 404 handling.

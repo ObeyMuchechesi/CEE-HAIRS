@@ -28,6 +28,7 @@ export function createApp() {
   const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 25, skipSuccessfulRequests: true, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many sign-in attempts. Please wait a few minutes.' } });
   app.use('/api/users/register', authLimiter);
   app.use('/api/users/login', authLimiter);
+  app.use('/api/users/admin-login', authLimiter);
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET.startsWith('replace-')) {
     app.use('/api', (_, res) => res.status(503).json({ message: 'The store is being configured. Please try again soon.' }));
     return app;

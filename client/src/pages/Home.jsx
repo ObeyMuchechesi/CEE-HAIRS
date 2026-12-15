@@ -8,7 +8,7 @@ import { SectionHeading, ProductImage } from '../components/ShopOverlays';
 
 const promises = [
   { icon: Sparkles, title: 'Thoughtfully made', body: 'Lightweight caps, honest density, and hair that behaves like real hair.' },
-  { icon: Truck, title: 'Free shipping over $79', body: 'Tracked delivery and a delivery window you can trust.' },
+  { icon: Truck, title: 'Free shipping over $150', body: 'Tracked delivery and a delivery window you can trust.' },
   { icon: ShieldCheck, title: '14-day easy returns', body: 'Not quite right? Send it back unworn within 14 days.' },
   { icon: HeartHandshake, title: 'Real people, real advice', body: 'Our fit team helps you match length, texture and cap — over chat.' },
 ];
@@ -16,7 +16,7 @@ const promises = [
 export default function Home() {
   const [latest, setLatest] = useState([]);
   const [best, setBest] = useState({ products: [] });
-  const { products: hero } = useProducts('limit=6');
+  const { products: hero } = useProducts('limit=24');
 
   useEffect(() => {
     let alive = true;
@@ -25,13 +25,14 @@ export default function Home() {
     return () => { alive = false; };
   }, []);
 
-  const heroProduct = hero[0];
+  const heroProduct = hero.find(p => p.slug === 'signature-luxe-lace-front') || hero.find(p => p.category === 'Lace Front') || hero[0];
+  const warehouseFrom = hero.length ? Math.min(...hero.map(p => p.price * 0.85)) : null;
 
   const categoryCards = [
-    { label: 'Lace front', title: 'The most natural\nyou can get', to: '/shop?category=Lace Front' },
-    { label: 'Curls & waves', title: 'Texture that\nmoves with you', to: '/shop?category=Curly Wigs' },
-    { label: 'Bobs', title: 'Sharp, easy\nand modern', to: '/shop?category=Bob Wigs' },
-    { label: 'Men\'s systems', title: 'Realistic,\nundetectable', to: '/shop?audience=Men' },
+    { label: 'Lace front', title: 'The most natural\nyou can get', to: '/shop?category=Lace Front', image: hero.find(p => p.category === 'Lace Front') },
+    { label: 'Curls & waves', title: 'Texture that\nmoves with you', to: '/shop?category=Curly Wigs', image: hero.find(p => p.category === 'Curly Wigs' || ['Curly', 'Kinky Curly', 'Deep Wave'].includes(p.texture)) },
+    { label: 'Bobs', title: 'Sharp, easy\nand modern', to: '/shop?category=Bob Wigs', image: hero.find(p => p.category === 'Bob Wigs') },
+    { label: 'Men\'s systems', title: 'Realistic,\nundetectable', to: '/shop?audience=Men', image: hero.find(p => p.audience === 'Men') },
   ];
 
   return (
@@ -40,7 +41,7 @@ export default function Home() {
       <section className="wrap pt-8 sm:pt-12">
         <div className="relative overflow-hidden rounded-[26px] bg-[#efe3d6] grid md:grid-cols-2 min-h-[560px] md:min-h-[620px]">
           <div className="relative z-10 flex flex-col justify-center px-7 sm:px-12 lg:px-16 py-14 order-2 md:order-1">
-            <span className="inline-block bg-plum-700 text-[#fdf8f0] text-[10px] font-bold px-3 py-1.5 rounded-full uppercase tracking-widest mb-4">
+            <span className="self-start inline-block bg-plum-700 text-[#fdf8f0] text-[10px] font-bold px-4 py-1.5 rounded-full uppercase tracking-widest mb-4">
               Extra 15% OFF — Warehouse Prices
             </span>
             <h1 className="font-display text-[52px] leading-[.98] sm:text-[68px] lg:text-[76px] tracking-[-.03em]">
@@ -54,7 +55,7 @@ export default function Home() {
               <Link to="/shop?category=Lace Front" className="btn-light">Lace Fronts</Link>
             </div>
             <div className="mt-10 flex items-center gap-6 text-[11px] text-plum-800/70">
-              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#ac715d]" /> Free shipping $79+</span>
+              <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#ac715d]" /> Free shipping $150+</span>
               <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#ac715d]" /> Warehouse prices</span>
             </div>
           </div>
@@ -67,12 +68,12 @@ export default function Home() {
             {/* Warehouse price callout */}
             <div className="absolute bottom-6 right-6 left-6 md:left-auto md:w-[220px] bg-[#fdf8f0] rounded-2xl p-4">
               <p className="text-[10px] text-plum-600 uppercase tracking-widest">Warehouse Price from</p>
-              <p className="font-display text-2xl font-bold text-plum-700 mt-0.5">$119</p>
+              <p className="font-display text-2xl font-bold text-plum-700 mt-0.5">{warehouseFrom ? `$${Math.floor(warehouseFrom)}` : '—'}</p>
               <p className="text-[10px] text-emerald-700 font-semibold mt-0.5">Includes EXTRA 15% OFF</p>
             </div>
           </div>
 
-          <a href="#collection" className="absolute bottom-6 left-1/2 -translate-x-1/2 md:left-[26%] z-10 flex flex-col items-center gap-1 text-[10px] uppercase tracking-[.2em] text-plum-800/60 hover:text-plum-900 transition-colors">
+          <a href="#collection" className="hidden md:flex absolute bottom-6 md:left-[26%] z-10 flex-col items-center gap-1 text-[10px] uppercase tracking-[.2em] text-plum-800/60 hover:text-plum-900 transition-colors">
             <span>Scroll</span><ArrowDown size={15} />
           </a>
         </div>
@@ -84,9 +85,9 @@ export default function Home() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {categoryCards.map((card, i) => (
             <Link key={card.to} to={card.to} className="group relative rounded-[20px] overflow-hidden bg-plum-200 aspect-[3/4]">
-              {hero[i] && (
+              {card.image && (
                 <ProductImage
-                  product={hero[i]}
+                  product={card.image}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-[900ms] group-hover:scale-105"
                 />
               )}
@@ -102,9 +103,9 @@ export default function Home() {
 
       {/* ── Latest Fashion Wigs rail ─────────────────────────────────────── */}
       {latest.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-          <div className="flex items-end justify-between mb-6">
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-plum-900">Latest Fashion Wigs</h2>
+        <section className="wrap py-12 sm:py-16">
+          <div className="flex items-end justify-between gap-4 mb-6 sm:mb-8">
+            <div><p className="eyebrow">Just in</p><h2 className="mt-2 font-display text-[32px] sm:text-[42px] leading-[1.05] tracking-[-.02em]">Latest Fashion Wigs</h2></div>
             <Link to="/shop" className="hidden sm:flex items-center gap-1 text-sm text-plum-700 font-medium hover:underline underline-offset-4">
               View all <ArrowRight size={14} />
             </Link>
@@ -171,24 +172,6 @@ export default function Home() {
         query="bestSeller=true"
         viewAllLink="/shop?bestSeller=true"
       />
-
-      {/* ── Value props strip ────────────────────────────────────────────── */}
-      <section className="bg-plum-900 text-[#fdf8f0] py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-          {[
-            { icon: '🚚', t: 'FREE SHIPPING', s: 'Orders $79+' },
-            { icon: '✨', t: '100% AUTHENTIC', s: 'Genuine Brands' },
-            { icon: '💰', t: 'WAREHOUSE PRICES', s: 'Extra 15% OFF' },
-            { icon: '🛡️', t: 'TRUSTED SINCE 2002', s: 'The Online Wig Store' },
-          ].map((f) => (
-            <div key={f.t}>
-              <div className="text-3xl mb-1">{f.icon}</div>
-              <p className="text-[11px] font-bold tracking-widest uppercase">{f.t}</p>
-              <p className="text-[10px] text-plum-300 mt-0.5">{f.s}</p>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* ── Newsletter ───────────────────────────────────────────────────── */}
       <section id="newsletter" className="wrap pb-16 sm:pb-24 pt-10">

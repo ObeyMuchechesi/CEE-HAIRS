@@ -8,6 +8,7 @@
     "build": "npm run build --prefix client",
     "start": "npm start --prefix server",
     "seed": "npm run seed --prefix server",
+    "admin": "npm run admin --prefix server --",
     "test": "node --test server/tests/api.test.js"
   },
   "engines": {

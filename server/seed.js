@@ -7,7 +7,9 @@ import { catalog } from './catalog.js';
 
 // Default behaviour: --refresh so the full Wig Warehouse catalogue is applied.
 // Pass --no-refresh to only insert missing products (preserves admin edits and reviews).
-try {
+if (process.argv.includes('--setup')) {
+  await import('./configure.js');
+} else try {
   await connectDB();
   const noRefresh = process.argv.includes('--no-refresh');
   const refresh = !noRefresh;
