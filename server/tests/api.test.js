@@ -57,10 +57,15 @@ test('catalogue lists products with pagination metadata', async () => {
   assert.ok(body.priceRange.max > body.priceRange.min);
 });
 
-test('category filter returns only matching styles', async () => {
+test('category, audience, and tag filters return only matching styles', async () => {
   const { body } = await request('/api/products?category=Bob%20Wigs');
   assert.equal(body.products.length, 1);
   assert.equal(body.products[0].category, 'Bob Wigs');
+  const men = await request('/api/products?audience=Men');
+  assert.equal(men.body.products.length, 5);
+  assert.ok(men.body.products.every(p => p.audience === 'Men'));
+  const trending = await request('/api/products?tag=trending-black-women');
+  assert.equal(trending.body.products.length, 5);
 });
 
 test('search matches style names case-insensitively', async () => {
@@ -70,9 +75,9 @@ test('search matches style names case-insensitively', async () => {
 });
 
 test('a product can be fetched by slug and reports 404 for unknown slugs', async () => {
-  const found = await request('/api/products/luxe-body-wave-lace-front');
+  const found = await request('/api/products/signature-luxe-lace-front');
   assert.equal(found.status, 200);
-  assert.equal(found.body.slug, 'luxe-body-wave-lace-front');
+  assert.equal(found.body.slug, 'signature-luxe-lace-front');
   const missing = await request('/api/products/does-not-exist');
   assert.equal(missing.status, 404);
 });
@@ -107,7 +112,7 @@ test('protected routes reject missing and invalid tokens', async () => {
 });
 
 test('placing an order prices it on the server and reserves stock', async () => {
-  const product = await Product.findOne({ slug: 'sleek-straight-bob' });
+  const product = await Product.findOne({ slug: 'silk-straight-bob' });
   const stockBefore = product.stock;
   const { status, body } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 2, variant: { length: 12, texture: '150% Straight' } }],
@@ -126,7 +131,7 @@ test('placing an order prices it on the server and reserves stock', async () => 
 });
 
 test('a client-supplied price cannot be used to forge an order', async () => {
-  const product = await Product.findOne({ slug: 'headband-kinky-curly' });
+  const product = await Product.findOne({ slug: 'grab-go-headband-curly' });
   const { status, body } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 1, price: 1, variant: { length: 16, texture: '180% Kinky Curly' } }],
     shippingAddress: { street: '21 Rosewood Avenue', city: 'Harare', country: 'Zimbabwe' },
@@ -136,7 +141,7 @@ test('a client-supplied price cannot be used to forge an order', async () => {
 });
 
 test('an incomplete delivery address is rejected', async () => {
-  const product = await Product.findOne({ slug: 'u-part-straight' });
+  const product = await Product.findOne({ slug: 'u-part-straight-22' });
   const { status, body } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 1, variant: { length: 22, texture: '180% Straight' } }],
     shippingAddress: { street: '', city: '', country: '' },
@@ -146,7 +151,7 @@ test('an incomplete delivery address is rejected', async () => {
 });
 
 test('stock is restored when an order cannot be placed', async () => {
-  const product = await Product.findOne({ slug: 'full-lace-yaki' });
+  const product = await Product.findOne({ slug: 'couture-full-lace' });
   const stockBefore = product.stock;
   const { status } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 99, variant: { length: 24, texture: '200% Yaki' } }],
@@ -193,7 +198,7 @@ test('signing out invalidates the session token', async () => {
 });
 
 test('card checkout reports clearly when Stripe is not configured', async () => {
-  const product = await Product.findOne({ slug: 'deep-curly-360-lace' });
+  const product = await Product.findOne({ slug: 'deep-wave-360-lace' });
   const { status, body } = await request('/api/payments/checkout', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 1, variant: { length: 18, texture: '200% Deep Wave' } }],
     shippingAddress: { street: '21 Rosewood Avenue', city: 'Harare', country: 'Zimbabwe' },
@@ -205,7 +210,7 @@ test('card checkout reports clearly when Stripe is not configured', async () => 
 });
 
 test('reviews are validated and cannot be duplicated by the same shopper', async () => {
-  const product = await Product.findOne({ slug: 'luxe-body-wave-lace-front' });
+  const product = await Product.findOne({ slug: 'signature-luxe-lace-front' });
   const invalid = await request(`/api/products/${product._id}/reviews`, { method: 'POST', body: { rating: 9, comment: 'Great' } });
   assert.equal(invalid.status, 400);
   const first = await request(`/api/products/${product._id}/reviews`, { method: 'POST', body: { rating: 5, comment: 'Gorgeous waves, barely needed any styling.' } });

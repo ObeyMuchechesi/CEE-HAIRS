@@ -6,9 +6,12 @@ import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
 export function Wordmark({ light = false }) {
-  return <span className={`inline-flex items-center gap-3 ${light ? 'text-[#fffdfa]' : 'text-plum-900'}`} aria-label="Cee Hairs, home">
-    <span className="font-display text-[41px] leading-[.8] italic tracking-[-.06em]">Cee</span>
-    <span aria-hidden="true" className="h-7 w-px bg-current opacity-30" /><span className="text-[10px] font-medium tracking-[.26em] leading-[1.6]">CE HAIRS<br className="hidden sm:block" /> <span className="hidden sm:inline">PREMIUM</span></span>
+  return <span className={`inline-flex items-center gap-3 ${light ? 'text-[#fffdfa]' : 'text-plum-900'}`} aria-label="Cee Hairs Premium Wigs, home">
+    <img src="/images/logo.png" alt="Cee Hairs Premium Wigs" className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl object-cover bg-black shrink-0 border border-gold-400/35 shadow-sm" />
+    <span className="flex flex-col leading-none">
+      <span className="font-display text-[26px] sm:text-[30px] leading-[.95] italic tracking-[-.02em]">Cee Hairs</span>
+      <span className={`text-[9px] font-semibold tracking-[.28em] uppercase mt-1 ${light ? 'text-gold-300' : 'text-plum-600'}`}>PREMIUM WIGS</span>
+    </span>
   </span>;
 }
 
@@ -26,7 +29,7 @@ export default function Navbar() {
   return <header className="sticky top-0 z-40 border-b border-plum-900/[.08] bg-[#faf8f4]/95 backdrop-blur">
     <div className="bg-plum-700 text-[#f5eadf] text-[10px] tracking-[.14em] py-2 px-4 text-center">THE NOTICEABLY YOU EDIT <span className="mx-3 opacity-30">/</span> COMPLIMENTARY SHIPPING ON ORDERS $150+</div>
     <div className="wrap relative flex items-center justify-between min-h-[78px] gap-5">
-      <Link to="/" className="link-focus shrink-0" aria-label="Cee Hairs home"><Wordmark /></Link>
+      <Link to="/" className="link-focus shrink-0" aria-label="Cee Hairs Premium Wigs home"><Wordmark /></Link>
       <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-7 xl:gap-9 absolute left-1/2 -translate-x-1/2">
         {links.map(link => <NavLink key={link.to} to={link.to} className={({ isActive }) => `relative text-xs py-2 tracking-wide transition-colors hover:text-plum-600 ${isActive ? 'text-plum-700 font-medium' : 'text-plum-900/75'}`}>{link.label}{link.dot && <i className="absolute w-1.5 h-1.5 bg-[#ac715d] rounded-full -right-2 top-2.5" aria-hidden="true" />}</NavLink>)}
       </nav>

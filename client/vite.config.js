@@ -6,10 +6,10 @@ export default defineConfig({
   plugins: [react(), VitePWA({
     registerType: 'autoUpdate',
     injectRegister: 'script-defer',
-    includeAssets: ['icons/icon-192.png', 'icons/icon-512.png'],
+    includeAssets: ['icons/icon-192.png', 'icons/icon-512.png', 'images/logo.png'],
     manifest: {
-      name: 'Cee Hairs — Modern wigs, unmistakably you', short_name: 'Cee Hairs',
-      description: 'A new perspective on everyday beauty. Explore our collection of expressive hairstyles.',
+      name: 'Cee Hairs — Premium Wigs', short_name: 'Cee Hairs',
+      description: 'Cee Hairs Premium Wigs — 100% authentic human hair wigs for women and men at warehouse prices.',
       theme_color: '#503344', background_color: '#faf8f4', display: 'standalone', orientation: 'portrait', start_url: '/', scope: '/',
       icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }, { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
     },
