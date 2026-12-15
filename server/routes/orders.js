@@ -3,10 +3,11 @@ import mongoose from 'mongoose';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import { protect, admin } from '../middleware/auth.js';
-import { calculateTotals, cleanText, money, safeId } from '../pricing.js';
+import { calculateTotals, cleanText, safeId } from '../pricing.js';
 
 const router = Router();
-const statuses = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+const statuses = ['Pending', 'Confirmed', 'Ready', 'Completed', 'Cancelled'];
+const legacyStatus = { Processing: 'Confirmed', Shipped: 'Ready', Delivered: 'Completed' };
 
 // A variant must name a real hair length and a texture of the form "<density>% <Texture>".
 export function isValidVariant(variant) {
@@ -14,8 +15,35 @@ export function isValidVariant(variant) {
   return /^\d{2,3}%\s+[A-Za-z][A-Za-z ]{2,20}$/.test(String(variant.texture || '').trim());
 }
 
+// A reservation says how the customer will get the wig: pick it up or get it delivered.
+function parseReservation(body) {
+  const method = body?.fulfillmentMethod;
+  if (method !== 'Pickup' && method !== 'Delivery') {
+    const error = new Error('Choose pickup or delivery.'); error.status = 400; throw error;
+  }
+  const contactPhone = cleanText(body?.contactPhone, 30);
+  const digits = contactPhone.replace(/\D/g, '');
+  if (!/^[+()\d\s-]{7,25}$/.test(contactPhone) || digits.length < 7 || digits.length > 15) {
+    const error = new Error('Enter a valid WhatsApp phone number.'); error.status = 400; throw error;
+  }
+  const note = cleanText(body?.note, 500);
+  const address = body?.shippingAddress || {};
+  const shippingAddress = Object.fromEntries([['street', 150], ['city', 80], ['state', 80], ['zip', 20], ['country', 80]].map(([key, max]) => [key, cleanText(address[key], max)]));
+  if (method === 'Delivery') {
+    if (!shippingAddress.street || !shippingAddress.city || !shippingAddress.country) {
+      const error = new Error('Please add your delivery address: street, city, and country.'); error.status = 400; throw error;
+    }
+    if (shippingAddress.street.length < 5 || shippingAddress.city.length < 2 || shippingAddress.country.length < 2) {
+      const error = new Error('Please check your delivery address.'); error.status = 400; throw error;
+    }
+  } else {
+    for (const key of Object.keys(shippingAddress)) shippingAddress[key] = '';
+  }
+  return { fulfillmentMethod: method, contactPhone, note, shippingAddress };
+}
+
 // Fallback path for single-node deployments where multi-document transactions are unavailable.
-async function reserveWithoutTransaction(res, req, grouped, shippingAddress) {
+async function reserveWithoutTransaction(res, userId, grouped, reservation) {
   const reserved = [];
   try {
     const orderItems = [];
@@ -36,8 +64,8 @@ async function reserveWithoutTransaction(res, req, grouped, shippingAddress) {
       itemsPrice += product.price * qty;
     }
     const order = await Order.create({
-      user: req.user._id, orderItems, shippingAddress,
-      paymentMethod: 'Cash on delivery', ...calculateTotals(itemsPrice), status: 'Pending', isPaid: false,
+      user: userId, orderItems, ...reservation,
+      paymentMethod: 'Reserve', ...calculateTotals(itemsPrice), status: 'Pending', isPaid: false,
     });
     return res.status(201).json(order);
   } catch (err) {
@@ -62,10 +90,7 @@ router.post('/', protect, async (req, res, next) => {
       const existing = grouped.get(key);
       grouped.set(key, { product: item.product, variant: { length: item.variant?.length, texture: item.variant?.texture }, qty: (existing?.qty || 0) + qty });
     }
-    const address = req.body.shippingAddress || {};
-    const shippingAddress = Object.fromEntries([['street', 150], ['city', 80], ['state', 80], ['zip', 20], ['country', 80]].map(([key, max]) => [key, cleanText(address[key], max)]));
-    if (!shippingAddress.street || !shippingAddress.city || !shippingAddress.country) return res.status(400).json({ message: 'Please add your street address, city, and country.' });
-    if (shippingAddress.street.length < 5 || shippingAddress.city.length < 2 || shippingAddress.country.length < 2) return res.status(400).json({ message: 'Please check your delivery address.' });
+    const reservation = parseReservation(req.body);
     let itemsPrice = 0;
     let orderItems = [];
     // Reserve stock and create the order inside a transaction when the deployment supports one.
@@ -92,27 +117,29 @@ router.post('/', protect, async (req, res, next) => {
             itemsPrice += product.price * qty;
           }
           [order] = await Order.create([{
-            user: req.user._id, orderItems, shippingAddress,
-            paymentMethod: 'Cash on delivery', ...calculateTotals(itemsPrice), status: 'Pending', isPaid: false,
+            user: req.user._id, orderItems, ...reservation,
+            paymentMethod: 'Reserve', ...calculateTotals(itemsPrice), status: 'Pending', isPaid: false,
           }], { session });
         });
       } catch (err) {
         if (!err?.message?.includes('Transaction numbers are only allowed on a replica set')) throw err;
-        return reserveWithoutTransaction(res, req, grouped, shippingAddress);
+        return reserveWithoutTransaction(res, req.user._id, grouped, reservation);
       }
     } else {
-      return reserveWithoutTransaction(res, req, grouped, shippingAddress);
+      return reserveWithoutTransaction(res, req.user._id, grouped, reservation);
     }
     res.status(201).json(order);
-  } catch (err) { next(err); }
-  finally { await session.endSession(); }
+  } catch (err) {
+    if (err.status) return res.status(err.status).json({ message: err.message });
+    next(err);
+  } finally { await session.endSession(); }
 });
 
 router.get('/mine', protect, async (req, res, next) => {
   try { res.json(await Order.find({ user: req.user._id }).sort({ createdAt: -1 }).lean()); } catch (err) { next(err); }
 });
 
-// Admin business overview: sales, profit, orders, units, top styles, and low stock.
+// Admin business overview: sales, profit, orders, units, pickups/deliveries, top styles, and low stock.
 router.get('/stats', protect, admin, async (req, res, next) => {
   try {
     const [products, orders] = await Promise.all([
@@ -135,11 +162,17 @@ router.get('/stats', protect, admin, async (req, res, next) => {
       unitsSold: 0, averageOrderValue: 0, products: products.length,
       lowStock: products.filter(p => p.stock <= 5).length,
       outOfStock: products.filter(p => p.stock <= 0).length,
-      pending: 0, processing: 0, shipped: 0, delivered: 0, cancelled: 0,
+      pending: 0, confirmed: 0, ready: 0, completed: 0, cancelled: 0,
+      pickups: 0, deliveries: 0,
     };
     for (const order of orders) {
-      const statusKey = String(order.status || 'Pending').toLowerCase();
+      const normalized = legacyStatus[order.status] || String(order.status || 'Pending');
+      const statusKey = normalized.toLowerCase();
       if (statusKey in totals) totals[statusKey] += 1;
+      if (order.status !== 'Cancelled') {
+        const method = order.fulfillmentMethod || ((order.shippingAddress?.city || order.shippingAddress?.street) ? 'Delivery' : 'Pickup');
+        if (method === 'Pickup') totals.pickups += 1; else totals.deliveries += 1;
+      }
     }
     const dailyMap = new Map();
     const today = new Date();
@@ -206,7 +239,7 @@ router.put('/:id/status', protect, admin, async (req, res, next) => {
       return res.status(400).json({ message: 'A cancelled order cannot be moved back to active status.' });
     }
     const updates = { status: req.body.status };
-    if (req.body.status === 'Delivered') updates.$set = { isDelivered: true, deliveredAt: new Date() };
+    if (req.body.status === 'Completed') updates.$set = { isDelivered: true, deliveredAt: new Date() };
     else updates.$unset = { isDelivered: '', deliveredAt: '' };
     if (req.body.status === 'Cancelled' && current.status !== 'Cancelled' && !current.stockRestored) {
       updates.$set = { ...(updates.$set || {}), stockRestored: true };

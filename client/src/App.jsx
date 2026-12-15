@@ -3,6 +3,7 @@ import { Routes, Route, useLocation, Link } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import MobileNav from './components/MobileNav';
+import WhatsAppButton from './components/WhatsAppButton';
 import { BagDrawer, InstallPrompt, ServiceStatus } from './components/ShopOverlays';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
@@ -24,9 +25,15 @@ function ProtectedRoute({ children }) {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const isAdminPage = pathname.startsWith('/admin');
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) { target.scrollIntoView({ behavior: 'smooth' }); return; }
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
   return <div className="flex flex-col min-h-[100dvh] overflow-x-clip">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:px-4 focus:py-3 focus:bg-white focus:rounded-lg">Skip to content</a>
     <ServiceStatus />{!isAdminPage && <Navbar />}
@@ -45,6 +52,6 @@ export default function App() {
         <Route path="*" element={<NotFound />} />
       </Routes>
     </main>
-    {!isAdminPage && <Footer />}{!isAdminPage && <BagDrawer />}{!isAdminPage && <InstallPrompt />}<MobileNav />
+    {!isAdminPage && <Footer />}{!isAdminPage && <BagDrawer />}{!isAdminPage && <WhatsAppButton />}{!isAdminPage && <InstallPrompt />}<MobileNav />
   </div>;
 }

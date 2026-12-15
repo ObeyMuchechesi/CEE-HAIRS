@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ShieldCheck, Lock, KeyRound, Plus, Pencil, Trash2, LogOut, Package, ShoppingBag,
   DollarSign, TrendingUp, AlertTriangle, X, RefreshCw, LayoutDashboard, FileText,
-  Save, RotateCcw, ChevronDown, ChevronUp, Clock, CheckCircle2, Truck, Users, BarChart3,
+  Save, RotateCcw, ChevronDown, ChevronUp, Clock, CheckCircle2, Truck, Users, BarChart3, Store, MessageCircle,
 } from 'lucide-react';
 import api, { apiMessage } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -12,13 +12,14 @@ import { useLivePolling } from '../hooks';
 import { notifyLive } from '../live';
 import { ProductImage } from '../components/ShopOverlays';
 import { CONTENT_SCHEMA, DEFAULT_CONTENT } from '../../../shared/content.js';
+import { whatsappUrl, fulfillmentOf, formatAddress } from '../../../shared/whatsapp.js';
 import toast from 'react-hot-toast';
 
 const CATEGORIES = ['Lace Front', 'Full Lace', '360 Lace', 'Headband', 'U-Part', 'Closure Wigs', 'Bob Wigs', 'Curly Wigs', 'Men Wigs'];
 const AUDIENCES = ['Women', 'Men', 'Unisex'];
 const HAIR_TYPES = ['Virgin Hair', 'Human Hair', 'Synthetic Blend'];
 const TEXTURES = ['Straight', 'Body Wave', 'Deep Wave', 'Curly', 'Kinky Curly', 'Yaki'];
-const STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+const STATUSES = ['Pending', 'Confirmed', 'Ready', 'Completed', 'Cancelled'];
 
 const EMPTY_FORM = {
   name: '', slug: '', description: '', category: 'Lace Front', audience: 'Women',
@@ -46,9 +47,9 @@ function KpiCard({ label, value, note, icon: Icon, tone = 'plum' }) {
 function OrderStatusBadge({ status }) {
   const styles = {
     Pending: 'bg-[#f3e8d8] text-[#7a5a32]',
-    Processing: 'bg-[#e8e3f1] text-[#57416e]',
-    Shipped: 'bg-[#e1edf0] text-[#355d68]',
-    Delivered: 'bg-[#e2efe4] text-[#2f6140]',
+    Confirmed: 'bg-[#e8e3f1] text-[#57416e]',
+    Ready: 'bg-[#e1edf0] text-[#355d68]',
+    Completed: 'bg-[#e2efe4] text-[#2f6140]',
     Cancelled: 'bg-[#f6e3dc] text-[#8c4a3c]',
   };
   return <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide ${styles[status] || 'bg-plum-100 text-plum-800'}`}>{status}</span>;
@@ -115,7 +116,7 @@ export default function Admin() {
   const totals = stats?.totals || {
     sales: 0, profit: 0, orders: 0, activeOrders: 0, unitsSold: 0, averageOrderValue: 0,
     products: products.length, lowStock: products.filter(p => p.stock <= 5).length, outOfStock: 0,
-    pending: 0, processing: 0, shipped: 0, delivered: 0, cancelled: 0,
+    pending: 0, confirmed: 0, ready: 0, completed: 0, cancelled: 0, pickups: 0, deliveries: 0,
   };
   const last7Days = stats?.last7Days || [];
   const chartMax = Math.max(1, ...last7Days.map(day => Math.max(day.sales || 0, day.profit || 0)));
@@ -403,10 +404,10 @@ export default function Admin() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <KpiCard label="Sales" value={money(totals.sales)} note={`${totals.activeOrders} active order${totals.activeOrders === 1 ? '' : 's'}`} icon={DollarSign} />
             <KpiCard label="Profit" value={money(totals.profit)} note={stats?.usingEstimatedCost ? 'Uses cost price; 60% assumed where no cost is set.' : 'Based on product cost prices.'} icon={TrendingUp} tone="green" />
-            <KpiCard label="Orders" value={totals.orders} note={`${totals.delivered} delivered · ${totals.cancelled} cancelled`} icon={Package} />
+            <KpiCard label="Orders" value={totals.orders} note={`${totals.completed} completed · ${totals.pickups} pickup · ${totals.deliveries} delivery`} icon={Package} />
             <KpiCard label="Units sold" value={totals.unitsSold} note="Wigs sold in active orders" icon={ShoppingBag} />
             <KpiCard label="Average order" value={money(totals.averageOrderValue)} note="Sales divided by active orders" icon={BarChart3} />
-            <KpiCard label="To process" value={totals.pending + totals.processing} note={`${totals.pending} pending · ${totals.processing} processing`} icon={Clock} />
+            <KpiCard label="To process" value={totals.pending + totals.confirmed} note={`${totals.pending} pending · ${totals.confirmed} confirmed`} icon={Clock} />
             <KpiCard label="Low stock" value={totals.lowStock} note={`${totals.outOfStock} sold out (stock 5 or less)`} icon={AlertTriangle} tone={totals.lowStock > 0 ? 'red' : 'plum'} />
             <KpiCard label="Catalogue" value={totals.products} note="Styles in the store" icon={Users} />
           </div>
@@ -488,7 +489,7 @@ export default function Admin() {
           <div className="paper p-5 sm:p-6">
             <h2 className="font-display text-[24px] sm:text-[28px] leading-tight">Order pipeline</h2>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
-              {[['Pending', totals.pending, Clock], ['Processing', totals.processing, Package], ['Shipped', totals.shipped, Truck], ['Delivered', totals.delivered, CheckCircle2], ['Cancelled', totals.cancelled, X]].map(([label, count, Icon]) => <div key={label} className="rounded-xl bg-plum-50 border border-plum-100 px-3.5 py-3 flex items-center gap-2.5">
+              {[['Pending', totals.pending, Clock], ['Confirmed', totals.confirmed, Package], ['Ready', totals.ready, Truck], ['Completed', totals.completed, CheckCircle2], ['Cancelled', totals.cancelled, X]].map(([label, count, Icon]) => <div key={label} className="rounded-xl bg-plum-50 border border-plum-100 px-3.5 py-3 flex items-center gap-2.5">
                 <Icon size={16} className="text-plum-600 shrink-0" />
                 <div><p className="text-[10px] uppercase tracking-wide text-plum-600">{label}</p><p className="font-display text-2xl leading-none mt-0.5">{count}</p></div>
               </div>)}
@@ -596,10 +597,16 @@ export default function Admin() {
                 <ul className="mt-2.5 space-y-1 text-[12px] text-plum-800/85">
                   {o.orderItems?.map((it, idx) => <li key={idx} className="flex justify-between gap-3"><span>{it.qty}× {it.name}</span><span className="text-plum-600 whitespace-nowrap">{it.variant?.length}" · {it.variant?.texture}</span></li>)}
                 </ul>
+                <div className="mt-3 space-y-1.5 text-[11px] text-plum-700">
+                  <p className="flex items-center gap-1.5 font-medium">{fulfillmentOf(o) === 'Pickup' ? <Store size={13} /> : <Truck size={13} />} {fulfillmentOf(o) === 'Pickup' ? 'Pickup' : 'Delivery'}</p>
+                  {o.contactPhone && <p className="text-plum-600">Phone: <a href={`tel:${o.contactPhone}`} className="underline">{o.contactPhone}</a></p>}
+                  {fulfillmentOf(o) === 'Delivery' && formatAddress(o.shippingAddress) && <p className="text-plum-600">Address: {formatAddress(o.shippingAddress)}</p>}
+                  {o.note && <p className="text-plum-600">Note: {o.note}</p>}
+                </div>
                 <div className="mt-3 pt-3 border-t border-plum-900/[.07] flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-[11px]">
-                    <span>{o.paymentMethod}</span>
-                    <span className={`ml-2 font-medium ${o.isPaid ? 'text-emerald-700' : 'text-plum-600'}`}>{o.isPaid ? 'Paid' : 'Unpaid'}</span>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    {o.contactPhone && <a href={whatsappUrl(o.contactPhone)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-emerald-800 font-medium underline"><MessageCircle size={13} /> WhatsApp</a>}
+                    <span className={`font-medium ${o.isPaid ? 'text-emerald-700' : 'text-plum-600'}`}>{o.isPaid ? 'Paid' : 'Pay on handover'}</span>
                   </div>
                   <select value={o.status} onChange={e => updateOrderStatus(o._id, e.target.value)} aria-label={`Order status for ${String(o._id).slice(-8)}`} className="rounded-lg border border-plum-900/15 bg-[#fffdfa] px-3 py-2 text-xs min-h-[40px]">
                     {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
@@ -619,7 +626,7 @@ export default function Admin() {
                   <th className="py-3.5 px-4">Customer</th>
                   <th className="py-3.5 px-4">Items</th>
                   <th className="py-3.5 px-4">Total</th>
-                  <th className="py-3.5 px-4">Payment</th>
+                  <th className="py-3.5 px-4">Getting it / contact</th>
                   <th className="py-3.5 px-4">Status</th>
                 </tr>
               </thead>
@@ -639,8 +646,14 @@ export default function Admin() {
                     </td>
                     <td className="py-3.5 px-4 text-xs font-semibold">{money(o.totalPrice)}</td>
                     <td className="py-3.5 px-4 text-xs">
-                      <span>{o.paymentMethod}</span>
-                      <span className={`block text-[10px] font-medium ${o.isPaid ? 'text-emerald-700' : 'text-plum-600'}`}>{o.isPaid ? 'Paid' : 'Unpaid'}</span>
+                      <span className="inline-flex items-center gap-1.5 font-medium">{fulfillmentOf(o) === 'Pickup' ? <Store size={12} /> : <Truck size={12} />} {fulfillmentOf(o) === 'Pickup' ? 'Pickup' : 'Delivery'}</span>
+                      {o.contactPhone && <p className="text-[11px] text-plum-600 mt-0.5">{o.contactPhone}</p>}
+                      {fulfillmentOf(o) === 'Delivery' && formatAddress(o.shippingAddress) && <p className="text-[10px] text-plum-600 mt-0.5 max-w-[180px]">{formatAddress(o.shippingAddress)}</p>}
+                      {o.note && <p className="text-[10px] text-plum-600 mt-0.5 max-w-[180px]">Note: {o.note}</p>}
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        {o.contactPhone && <a href={whatsappUrl(o.contactPhone)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[10px] text-emerald-800 font-medium underline"><MessageCircle size={11} /> WhatsApp</a>}
+                        <span className={`text-[10px] font-medium ${o.isPaid ? 'text-emerald-700' : 'text-plum-600'}`}>{o.isPaid ? 'Paid' : 'Pay on handover'}</span>
+                      </div>
                     </td>
                     <td className="py-3.5 px-4">
                       <select value={o.status} onChange={e => updateOrderStatus(o._id, e.target.value)} aria-label={`Order status for ${String(o._id).slice(-8)}`} className="rounded-lg border border-plum-900/15 bg-[#fffdfa] px-2.5 py-1.5 text-xs min-h-[36px]">

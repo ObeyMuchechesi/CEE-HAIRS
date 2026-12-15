@@ -1,10 +1,8 @@
 export const money = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
-export const FREE_SHIPPING_AT = 150;
+// No shipping or tax at checkout. A reservation holds the wig and the total is paid on pickup or delivery.
 export function calculateTotals(itemsPrice) {
   const items = money(itemsPrice);
-  const shippingPrice = items === 0 || items >= FREE_SHIPPING_AT ? 0 : 12.99;
-  const taxPrice = money(items * 0.08);
-  return { itemsPrice: items, shippingPrice, taxPrice, totalPrice: money(items + shippingPrice + taxPrice) };
+  return { itemsPrice: items, shippingPrice: 0, taxPrice: 0, totalPrice: items };
 }
 export const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const cleanText = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';

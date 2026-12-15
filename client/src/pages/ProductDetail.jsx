@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Star, Ruler, Sparkles, PackageCheck, Truck, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, Star, Ruler, Sparkles, PackageCheck, Truck, ChevronLeft, ChevronRight } from 'lucide-react';
 import api, { apiMessage } from '../api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -12,7 +12,7 @@ import toast from 'react-hot-toast';
 
 const LENGTHS = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30];
 const DENSITIES = ['150%', '180%', '200%', '250%'];
-const SERVICE_ICONS = [Truck, RotateCcw, PackageCheck];
+const SERVICE_ICONS = [PackageCheck, Truck, Check];
 
 export default function ProductDetail() {
   const { slug } = useParams();

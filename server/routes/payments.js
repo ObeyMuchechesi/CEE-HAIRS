@@ -17,7 +17,7 @@ const publicOrder = order => {
 
 router.post('/checkout', protect, async (req, res, next) => {
   const stripe = client();
-  if (!stripe) return res.status(503).json({ message: 'Card payments are not enabled on this store yet. You can still order with cash on delivery.' });
+  if (!stripe) return res.status(503).json({ message: 'Card payments are not enabled on this store yet. Reserve your wig and pay on pickup or delivery instead.' });
   const session = await mongoose.startSession();
   let order, url;
   try {

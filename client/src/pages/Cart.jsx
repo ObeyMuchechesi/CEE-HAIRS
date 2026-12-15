@@ -3,7 +3,6 @@ import { ArrowRight, Minus, Plus, Trash2, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useContent } from '../context/ContentContext';
 import { ProductImage } from '../components/ShopOverlays';
-import { fillTemplate } from '../../../shared/content.js';
 
 export default function Cart() {
   const { items, updateQty, remove, total, count } = useCart();
@@ -47,7 +46,7 @@ export default function Cart() {
       </ul>
       <aside className="paper p-5 sm:p-6 lg:sticky lg:top-28 w-full">
         <div className="flex justify-between items-baseline"><span className="text-sm">{c('bag.subtotal')}</span><span className="font-display text-3xl">${total.toFixed(2)}</span></div>
-        <p className="text-[12px] text-plum-600 mt-2">{total >= 150 ? c('bag.freeShippingUnlocked') : fillTemplate(c('bag.freeShippingNote'), { amount: (150 - total).toFixed(2) })}</p>
+        <p className="text-[12px] text-plum-600 mt-2">{c('bag.reserveNote')}</p>
         <Link to="/checkout" className="btn-dark w-full mt-5">{c('bag.checkout')} <ArrowRight size={15} /></Link>
         <Link to="/shop" className="btn-light w-full mt-3">{c('bag.continue')}</Link>
       </aside>

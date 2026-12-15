@@ -111,19 +111,22 @@ test('protected routes reject missing and invalid tokens', async () => {
   token = saved;
 });
 
-test('placing an order prices it on the server and reserves stock', async () => {
+test('placing a reservation prices it on the server and reserves stock', async () => {
   const product = await Product.findOne({ slug: 'silk-straight-bob' });
   const stockBefore = product.stock;
   const { status, body } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 2, variant: { length: 12, texture: '150% Straight' } }],
-    shippingAddress: { street: '21 Rosewood Avenue', city: 'Harare', state: 'Harare', zip: 'H123', country: 'Zimbabwe' },
+    fulfillmentMethod: 'Pickup', contactPhone: '+260 97 000 0000',
   } });
   assert.equal(status, 201);
   assert.equal(body.orderItems[0].price, product.price);
   assert.equal(body.itemsPrice, product.price * 2);
   assert.equal(body.shippingPrice, 0);
-  assert.equal(body.taxPrice, Math.round(product.price * 2 * 0.08 * 100) / 100);
-  assert.equal(body.totalPrice, Math.round((body.itemsPrice + body.taxPrice) * 100) / 100);
+  assert.equal(body.taxPrice, 0);
+  assert.equal(body.totalPrice, body.itemsPrice);
+  assert.equal(body.paymentMethod, 'Reserve');
+  assert.equal(body.fulfillmentMethod, 'Pickup');
+  assert.equal(body.contactPhone, '+260 97 000 0000');
   assert.equal(body.isPaid, false);
   assert.equal(body.status, 'Pending');
   const after = await Product.findById(product._id);
@@ -134,20 +137,37 @@ test('a client-supplied price cannot be used to forge an order', async () => {
   const product = await Product.findOne({ slug: 'grab-go-headband-curly' });
   const { status, body } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 1, price: 1, variant: { length: 16, texture: '180% Kinky Curly' } }],
-    shippingAddress: { street: '21 Rosewood Avenue', city: 'Harare', country: 'Zimbabwe' },
+    fulfillmentMethod: 'Pickup', contactPhone: '+260 970000000',
   } });
   assert.equal(status, 201);
   assert.equal(body.orderItems[0].price, product.price);
 });
 
-test('an incomplete delivery address is rejected', async () => {
+test('a delivery reservation needs a complete address', async () => {
   const product = await Product.findOne({ slug: 'u-part-straight-22' });
   const { status, body } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 1, variant: { length: 22, texture: '180% Straight' } }],
+    fulfillmentMethod: 'Delivery', contactPhone: '+260 97 000 0000',
     shippingAddress: { street: '', city: '', country: '' },
   } });
   assert.equal(status, 400);
   assert.match(body.message, /address/i);
+});
+
+test('a reservation needs pickup or delivery and a phone number', async () => {
+  const product = await Product.findOne({ slug: 'u-part-straight-22' });
+  const missingMethod = await request('/api/orders', { method: 'POST', body: {
+    orderItems: [{ product: product._id, qty: 1, variant: { length: 22, texture: '180% Straight' } }],
+    contactPhone: '+260 97 000 0000',
+  } });
+  assert.equal(missingMethod.status, 400);
+  assert.match(missingMethod.body.message, /pickup or delivery/i);
+  const badPhone = await request('/api/orders', { method: 'POST', body: {
+    orderItems: [{ product: product._id, qty: 1, variant: { length: 22, texture: '180% Straight' } }],
+    fulfillmentMethod: 'Pickup', contactPhone: '123',
+  } });
+  assert.equal(badPhone.status, 400);
+  assert.match(badPhone.body.message, /phone/i);
 });
 
 test('stock is restored when an order cannot be placed', async () => {
@@ -155,7 +175,7 @@ test('stock is restored when an order cannot be placed', async () => {
   const stockBefore = product.stock;
   const { status } = await request('/api/orders', { method: 'POST', body: {
     orderItems: [{ product: product._id, qty: 99, variant: { length: 24, texture: '200% Yaki' } }],
-    shippingAddress: { street: '21 Rosewood Avenue', city: 'Harare', country: 'Zimbabwe' },
+    fulfillmentMethod: 'Pickup', contactPhone: '+260 97 000 0000',
   } });
   assert.equal(status, 400);
   const after = await Product.findById(product._id);
@@ -207,7 +227,7 @@ test('cancelling an order restores stock exactly once', async () => {
   assert.equal(cancelledAgain.status, 200);
   assert.equal((await Product.findById(product._id)).stock, stockBefore + 2);
 
-  const reactivated = await request(`/api/orders/${order._id}/status`, { method: 'PUT', body: { status: 'Processing' } });
+  const reactivated = await request(`/api/orders/${order._id}/status`, { method: 'PUT', body: { status: 'Confirmed' } });
   assert.equal(reactivated.status, 400);
 
   token = shopperToken;
@@ -232,7 +252,7 @@ test('card checkout reports clearly when Stripe is not configured', async () => 
     shippingAddress: { street: '21 Rosewood Avenue', city: 'Harare', country: 'Zimbabwe' },
   } });
   assert.equal(status, 503);
-  assert.match(body.message, /cash on delivery/i);
+  assert.match(body.message, /pickup or delivery/i);
   const stray = await Order.countDocuments({ paymentMethod: 'Stripe' });
   assert.equal(stray, 0);
 });
