@@ -75,9 +75,12 @@ export default function Admin() {
     setAuthBusy(true);
     try {
       await adminLogin(creds.email, creds.password);
-      toast.success('Signed in to Cee Hairs Admin.');
+      toast.success('Logged in to Cee Hairs Admin.');
     } catch (err) {
-      setAuthError(apiMessage(err, 'Invalid admin credentials.'));
+      const fallback = err?.response?.status === 404
+        ? 'Admin login is unavailable because the backend is not connected.'
+        : 'Invalid admin email or password.';
+      setAuthError(apiMessage(err, fallback));
     } finally {
       setAuthBusy(false);
     }
@@ -199,10 +202,10 @@ export default function Admin() {
         <div className="mx-auto max-w-[440px]">
           <div className="text-center">
             <img src="/images/logo.png" alt="Cee Hairs Premium Wigs" className="mx-auto h-16 w-16 rounded-2xl object-cover bg-black border border-gold-400/40 shadow-md" />
-            <p className="eyebrow mt-5">Backend Portal</p>
-            <h1 className="mt-2 font-display text-[38px] leading-tight">Admin Sign In</h1>
+            <p className="eyebrow mt-5">Admin Portal</p>
+            <h1 className="mt-2 font-display text-[38px] leading-tight">Admin Login</h1>
             <p className="mt-2 text-sm text-plum-600">
-              {user ? `Signed in as ${user.email} (customer account). Sign in with an admin account to manage products and orders.` : 'Sign in with your administrator credentials to manage catalogue & orders.'}
+              {user ? `Logged in as ${user.email} (customer account). Log in with an admin account to manage products and orders.` : 'Log in with your admin account to manage the catalogue and orders.'}
             </p>
           </div>
           <form onSubmit={submitLogin} className="paper p-7 mt-8 space-y-4">
@@ -216,7 +219,7 @@ export default function Admin() {
             </div>
             {authError && <div role="alert" className="rounded-xl bg-[#f6e3dc] text-[12px] text-[#8c4a3c] px-4 py-3">{authError}</div>}
             <button disabled={authBusy} className="btn-dark w-full">
-              <ShieldCheck size={16} /> {authBusy ? 'Signing in…' : 'Sign in to Backend'}
+              <ShieldCheck size={16} /> {authBusy ? 'Logging in…' : 'Login to Admin'}
             </button>
             <p className="text-[11px] text-plum-600 flex items-center justify-center gap-1.5"><Lock size={11} /> Restricted to Cee Hairs administrators.</p>
           </form>
@@ -229,7 +232,7 @@ export default function Admin() {
     <div className="wrap py-9 sm:py-12">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-plum-900/10 pb-6">
         <div>
-          <p className="eyebrow flex items-center gap-1.5"><ShieldCheck size={13} /> Cee Hairs Admin Backend</p>
+          <p className="eyebrow flex items-center gap-1.5"><ShieldCheck size={13} /> Cee Hairs Admin</p>
           <h1 className="mt-2 font-display text-[36px] sm:text-[44px] leading-tight">Store Management</h1>
           <p className="text-xs text-plum-600 mt-1">Signed in as <span className="font-medium text-plum-900">{user.email}</span></p>
         </div>
