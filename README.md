@@ -204,6 +204,14 @@ review validation, and 404 handling.
 5. Optional: set `STRIPE_SECRET_KEY` and register `/api/payments/webhook` as a Stripe webhook
    endpoint, then set `STRIPE_WEBHOOK_SECRET`.
 
+### Vercel auto-deploy
+
+Both Vercel projects (`cee-hairs` and `client-2gm9`) are connected to this GitHub repository, so
+every push to `main` deploys automatically:
+
+* `cee-hairs` builds from the repository root and serves the storefront and the `/api` backend.
+* `client-2gm9` builds from `client/` and sends `/api` requests to `cee-hairs.vercel.app`.
+
 On Render, Railway, Fly.io or similar: use `npm install && npm run build` as the build command and
 `npm start` as the start command, with the root directory set to the repository root.
 
