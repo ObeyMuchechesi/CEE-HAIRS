@@ -23,6 +23,8 @@ const productSchema = new mongoose.Schema({
   capSize: { type: String, default: 'Medium 22.5"' },
   price: { type: Number, required: true, min: 0 },
   comparePrice: { type: Number, min: 0 },
+  // What one unit costs the store. Used by the admin profit dashboard; blank means estimate at 60% of sale price.
+  costPrice: { type: Number, min: 0 },
   images: [String],
   stock: { type: Number, default: 10, min: 0, max: 10000 },
   // Wig Warehouse-style merchandising

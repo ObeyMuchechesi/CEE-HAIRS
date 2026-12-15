@@ -118,7 +118,14 @@ Base URL `/api`. All protected routes need `Authorization: Bearer <token>`.
 | `GET` | `/orders/mine` | Current user's orders |
 | `GET` | `/orders/:id` | Owner or admin only |
 | `GET` | `/orders` | Admin only — all orders |
+| `GET` | `/orders/stats` | Admin only — dashboard KPIs, 7-day sales/profit, top styles, low stock |
 | `PUT` | `/orders/:id/status` | Admin only |
+
+### Site content
+| Method | Route | Notes |
+| --- | --- | --- |
+| `GET` | `/content` | Public site text, never cached |
+| `PUT` | `/content` | Admin only — updates the text shown on storefront pages |
 
 ### Payments
 | Method | Route | Notes |
@@ -150,6 +157,9 @@ Base URL `/api`. All protected routes need `Authorization: Bearer <token>`.
 * Installable to the home screen (manifest with 192/512 icons plus a maskable icon).
 * `beforeinstallprompt` capture with a custom install prompt.
 * Pre-cached app shell, NetworkFirst for the products API, CacheFirst for images.
+* Live updates: product, content, and order data polls in the background and refreshes on focus, reconnect, and admin changes, so the storefront updates without a manual refresh.
+* The service worker checks for new app versions and reloads automatically when a new version takes control.
+* Phone app layout with a fixed bottom navigation bar, safe-area padding, and card layouts in the admin panel.
 * Offline banner that explains the bag still works but checkout needs a connection.
 * The bag is persisted in `localStorage` so it survives restarts and works offline.
 

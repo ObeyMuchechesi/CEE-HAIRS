@@ -3,8 +3,9 @@
 @tailwind utilities;
 
 @layer base {
-  html { scroll-behavior: smooth; }
-  body { @apply bg-[#faf8f4] text-plum-900 font-sans antialiased; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-[#faf8f4] text-plum-900 font-sans antialiased; min-height: 100dvh; overflow-x: hidden; overscroll-behavior-y: none; }
+  #root { min-height: 100dvh; }
   ::selection { @apply bg-plum-200; }
   button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline: 2px solid theme('colors.plum.600'); outline-offset: 4px; }

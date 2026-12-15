@@ -6,7 +6,7 @@ import { catalog } from '../catalog.js';
 import { escapeRegex, money, safeId, cleanText } from '../pricing.js';
 
 const router = Router();
-const fields = ['name', 'slug', 'description', 'brand', 'category', 'audience', 'hairType', 'texture', 'length', 'color', 'density', 'capSize', 'price', 'comparePrice', 'images', 'stock', 'tags', 'fromPrice', 'includesExtraDiscount', 'featured', 'bestSeller', 'newArrival'];
+const fields = ['name', 'slug', 'description', 'brand', 'category', 'audience', 'hairType', 'texture', 'length', 'color', 'density', 'capSize', 'price', 'comparePrice', 'costPrice', 'images', 'stock', 'tags', 'fromPrice', 'includesExtraDiscount', 'featured', 'bestSeller', 'newArrival'];
 const pick = body => Object.fromEntries(fields.filter(key => body[key] !== undefined).map(key => [key, body[key]]));
 const allowEdit = (req, res, next) => {
   if (!req.user.isAdmin) return res.status(403).json({ message: 'Admin access only.' });
@@ -28,7 +28,8 @@ function validateProduct(body, res, requireAll = false) {
   if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 20 || body.tags.some(t => typeof t !== 'string' || t.trim().length > 60))) {
     return res.status(400).json({ message: 'Invalid tags.' });
   }
-  for (const [key, min, max] of [['price', 0, 100000], ['comparePrice', 0, 100000], ['length', 4, 36], ['stock', 0, 10000]]) {
+  for (const [key, min, max] of [['price', 0, 100000], ['comparePrice', 0, 100000], ['costPrice', 0, 100000], ['length', 4, 36], ['stock', 0, 10000]]) {
+    if (body[key] === null && key === 'costPrice') continue;
     if (body[key] !== undefined && (typeof body[key] !== 'number' || !Number.isFinite(body[key]) || body[key] < min || body[key] > max)) {
       return res.status(400).json({ message: `Invalid ${key}.` });
     }
@@ -111,7 +112,12 @@ router.put('/:id', protect, allowEdit, async (req, res, next) => {
     if (data.comparePrice !== undefined && data.comparePrice < (data.price ?? current.price)) {
       return res.status(400).json({ message: 'Compare-at price cannot be below the regular price.' });
     }
-    const product = await Product.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
+    let update = data;
+    if (data.costPrice === null) {
+      const { costPrice: _omit, ...rest } = data;
+      update = { ...rest, $unset: { costPrice: 1 } };
+    }
+    const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true });
     res.json(product);
   } catch (err) { next(err); }
 });

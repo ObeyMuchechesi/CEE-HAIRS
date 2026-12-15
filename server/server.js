@@ -11,6 +11,7 @@ import { connectDB } from './config/db.js';
 import products from './routes/products.js';
 import users from './routes/users.js';
 import orders from './routes/orders.js';
+import content from './routes/content.js';
 import payments, { paymentWebhook } from './routes/payments.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +24,8 @@ export function createApp() {
   app.use(cors({ origin: origins, methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], allowedHeaders: ['Content-Type', 'Authorization'] }));
   app.post('/api/payments/webhook', express.raw({ type: 'application/json', limit: '100kb' }), paymentWebhook);
   app.use(express.json({ limit: '100kb' }));
-  const limits = rateLimit({ windowMs: 15 * 60 * 1000, max: process.env.NODE_ENV === 'test' ? 10000 : 150, standardHeaders: 'draft-7', legacyHeaders: false });
+  // Live polling uses GET requests, so only limit writes to keep read polling responsive.
+  const limits = rateLimit({ windowMs: 15 * 60 * 1000, max: process.env.NODE_ENV === 'test' ? 10000 : 600, skip: req => req.method === 'GET', standardHeaders: 'draft-7', legacyHeaders: false });
   app.use('/api', limits);
   const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 25, skipSuccessfulRequests: true, standardHeaders: 'draft-7', legacyHeaders: false, message: { message: 'Too many sign-in attempts. Please wait a few minutes.' } });
   app.use('/api/users/register', authLimiter);
@@ -37,6 +39,7 @@ export function createApp() {
   app.use('/api/products', products);
   app.use('/api/users', users);
   app.use('/api/orders', orders);
+  app.use('/api/content', content);
   app.use('/api/payments', payments);
   app.get('/api/health', (_, res) => res.status(mongoose.connection.readyState === 1 ? 200 : 503).json({ ok: mongoose.connection.readyState === 1, database: mongoose.connection.readyState === 1 ? 'connected' : 'unavailable', cardPayments: Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET), webhook: Boolean(process.env.STRIPE_WEBHOOK_SECRET) }));
   app.use('/api', (_, res) => res.status(404).json({ message: 'API route not found.' }));

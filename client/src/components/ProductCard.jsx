@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, Star } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useContent } from '../context/ContentContext';
 import { ProductImage } from './ShopOverlays';
 import toast from 'react-hot-toast';
 
 export default function ProductCard({ product, index = 0 }) {
   const { add } = useCart();
+  const { c } = useContent();
   const savePct = product.comparePrice
     ? Math.round((1 - product.price / product.comparePrice) * 100)
     : 0;
@@ -15,8 +17,7 @@ export default function ProductCard({ product, index = 0 }) {
 
   const handleAdd = (e) => {
     e.preventDefault();
-    add({ ...product, variant });
-    toast.success('Added to bag 🛍️');
+    if (add({ ...product, variant })) toast.success('Added to bag 🛍️');
   };
 
   return (
@@ -39,25 +40,25 @@ export default function ProductCard({ product, index = 0 }) {
           )}
           {product.bestSeller && (
             <span className="rounded-full bg-plum-700/95 px-2.5 py-1 text-[10px] font-medium tracking-wide text-[#f4eee7]">
-              Best seller
+              {c('common.bestSeller')}
             </span>
           )}
           {product.newArrival && !product.bestSeller && (
             <span className="rounded-full bg-[#fdf8f0]/95 px-2.5 py-1 text-[10px] font-medium tracking-wide text-plum-800">
-              New
+              {c('common.new')}
             </span>
           )}
         </div>
         {soldOut && (
           <span className="absolute inset-0 grid place-items-center bg-[#faf8f4]/75 text-xs uppercase tracking-[.2em] text-plum-800">
-            Sold out
+            {c('common.soldOut')}
           </span>
         )}
       </Link>
 
-      <div className="pt-3.5 flex-1 flex flex-col">
-        <p className="text-[10px] uppercase tracking-[.18em] text-plum-600">{product.category}</p>
-        <h3 className="mt-1.5 text-[15px] font-medium leading-snug">
+      <div className="pt-3 sm:pt-3.5 flex-1 flex flex-col">
+        <p className="text-[10px] uppercase tracking-[.16em] sm:tracking-[.18em] text-plum-600">{product.category}</p>
+        <h3 className="mt-1.5 text-[14px] sm:text-[15px] font-medium leading-snug">
           <Link to={`/product/${product.slug}`} className="hover:text-plum-600 transition-colors">
             {product.name}
           </Link>
@@ -66,7 +67,7 @@ export default function ProductCard({ product, index = 0 }) {
         {/* Dual-price block */}
         <div className="mt-2">
           <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-[15px] font-semibold text-plum-900">
+            <span className="text-[14px] sm:text-[15px] font-semibold text-plum-900">
               {product.fromPrice ? 'From ' : ''}${product.price.toFixed(2)}
             </span>
             {product.comparePrice && (
@@ -76,11 +77,11 @@ export default function ProductCard({ product, index = 0 }) {
             )}
           </div>
           <p className="text-[11px] text-plum-700 font-semibold mt-0.5">
-            Warehouse: ${warehousePrice.toFixed(2)}
+            {c('common.warehousePrefix')} ${warehousePrice.toFixed(2)}
           </p>
           {product.includesExtraDiscount && (
             <p className="text-[10px] text-emerald-700 font-medium mt-0.5">
-              Includes EXTRA 15% OFF
+              {c('common.extraDiscount')}
             </p>
           )}
         </div>
@@ -95,9 +96,9 @@ export default function ProductCard({ product, index = 0 }) {
         <button
           onClick={handleAdd}
           disabled={soldOut}
-          className="mt-3.5 w-full min-h-[44px] rounded-full border border-plum-900/20 text-[11px] tracking-[.12em] uppercase transition-colors hover:bg-plum-700 hover:text-white hover:border-plum-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-plum-900"
+          className="mt-3.5 w-full min-h-[44px] rounded-full border border-plum-900/20 text-[11px] tracking-[.1em] sm:tracking-[.12em] uppercase transition-colors hover:bg-plum-700 hover:text-white hover:border-plum-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-plum-900"
         >
-          {soldOut ? 'Sold out' : 'Add to bag'}
+          {soldOut ? c('common.soldOut') : c('common.addToBag')}
         </button>
       </div>
     </article>

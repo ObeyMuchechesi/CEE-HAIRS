@@ -283,6 +283,46 @@ test('signed-in users can change their password and old sessions are signed out'
   await User.deleteOne({ email: 'password-test@example.com' });
 });
 
+test('site text is public and only admins can edit it', async () => {
+  const initial = await request('/api/content');
+  assert.equal(initial.status, 200);
+  assert.equal(initial.body.values['home.heroTitle'], 'Premium Wigs.');
+  const denied = await request('/api/content', { method: 'PUT', body: { values: { 'home.heroTitle': 'Not allowed' } } });
+  assert.equal(denied.status, 403);
+  const adminUser = await User.create({ name: 'Content Admin', email: 'content-admin@example.com', password: 'admin-good-password', isAdmin: true });
+  const shopperToken = token;
+  const adminSession = await request('/api/users/admin-login', { method: 'POST', body: { email: 'content-admin@example.com', password: 'admin-good-password' } });
+  token = adminSession.body.token;
+  const unknown = await request('/api/content', { method: 'PUT', body: { values: { 'not.a.real.key': 'x' } } });
+  assert.equal(unknown.status, 400);
+  const saved = await request('/api/content', { method: 'PUT', body: { values: { 'home.heroTitle': 'Luxury Wigs.' } } });
+  assert.equal(saved.status, 200);
+  token = shopperToken;
+  const after = await request('/api/content');
+  assert.equal(after.body.values['home.heroTitle'], 'Luxury Wigs.');
+  await User.deleteOne({ _id: adminUser._id });
+});
+
+test('admin dashboard stats summarise sales and profit', async () => {
+  const denied = await request('/api/orders/stats');
+  assert.equal(denied.status, 403);
+  const adminUser = await User.create({ name: 'Stats Admin', email: 'stats-admin@example.com', password: 'admin-good-password', isAdmin: true });
+  const shopperToken = token;
+  const adminSession = await request('/api/users/admin-login', { method: 'POST', body: { email: 'stats-admin@example.com', password: 'admin-good-password' } });
+  token = adminSession.body.token;
+  const { status, body } = await request('/api/orders/stats');
+  assert.equal(status, 200);
+  assert.equal(body.last7Days.length, 7);
+  assert.ok(body.totals.orders >= 1);
+  assert.ok(body.totals.sales > 0);
+  assert.ok(body.totals.profit > 0);
+  assert.ok(body.totals.unitsSold >= 1);
+  assert.ok(Array.isArray(body.topProducts));
+  assert.equal(body.usingEstimatedCost, true);
+  token = shopperToken;
+  await User.deleteOne({ _id: adminUser._id });
+});
+
 test('unknown API routes return a helpful 404', async () => {
   const { status, body } = await request('/api/does-not-exist');
   assert.equal(status, 404);
